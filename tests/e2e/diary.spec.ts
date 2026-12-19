@@ -276,7 +276,7 @@ test("publishes every collected entry in a canonical yearly archive", async ({ p
   expect(publishedPosts).toBe(diaryData.posts.length);
 });
 
-test("uses the shared native theme without horizontal overflow", async ({ page }) => {
+test("uses the Mosaic theme without horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ height: 640, width: 320 });
 
   const result = await page.locator("body").evaluate((body) => {
@@ -293,58 +293,34 @@ test("uses the shared native theme without horizontal overflow", async ({ page }
   });
 
   expect(result).toEqual({
-    backgroundColor: "rgb(240, 238, 230)",
-    color: "rgb(20, 20, 19)",
+    backgroundColor: "rgb(191, 191, 191)",
+    color: "rgb(0, 0, 0)",
     hasHorizontalOverflow: false,
     overflowingElements: [],
   });
 });
 
-test("uses a readable measure and responsive left margin", async ({ page }) => {
-  const cases = [
-    { marginLeft: 308, padding: 0, width: 1440 },
-    { marginLeft: 243, padding: 0, width: 1280 },
-    { marginLeft: 223, padding: 0, width: 1024 },
-    { marginLeft: 177, padding: 0, width: 768 },
-    { marginLeft: 0, padding: 8, width: 767 },
-  ] as const;
-
-  for (const viewport of cases) {
-    await page.setViewportSize({ height: 640, width: viewport.width });
+test("fills the window width at every viewport like Mosaic", async ({ page }) => {
+  for (const width of [1440, 1280, 1024, 768, 767, 390]) {
+    await page.setViewportSize({ height: 640, width });
     const layout = await page.locator("body").evaluate((body) => {
       const style = getComputedStyle(body);
-      const probe = document.createElement("span");
-      probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap";
-      body.append(probe);
-      probe.textContent = "日".repeat(100);
-      const japaneseCharacterWidth = probe.getBoundingClientRect().width / 100;
-      probe.textContent = "0".repeat(100);
-      const latinCharacterWidth = probe.getBoundingClientRect().width / 100;
-      probe.remove();
       return {
-        contentWidth:
-          body.getBoundingClientRect().width -
-          Number.parseFloat(style.paddingLeft) -
-          Number.parseFloat(style.paddingRight),
-        japaneseCharacters: Number.parseFloat(style.maxWidth) / japaneseCharacterWidth,
-        latinCharacters: Number.parseFloat(style.maxWidth) / latinCharacterWidth,
-        marginLeft: Number.parseFloat(style.marginLeft),
-        marginRight: Number.parseFloat(style.marginRight),
-        maximumWidth: Number.parseFloat(style.maxWidth),
-        paddingLeft: Number.parseFloat(style.paddingLeft),
-        paddingRight: Number.parseFloat(style.paddingRight),
+        contentWidth: body.getBoundingClientRect().width,
+        marginLeft: style.marginLeft,
+        marginRight: style.marginRight,
+        maximumWidth: style.maxWidth,
+        windowWidth: document.documentElement.clientWidth,
       };
     });
 
-    expect(layout.marginLeft).toBe(viewport.marginLeft);
-    expect(layout.marginRight).toBe(0);
-    expect(layout.paddingLeft).toBe(viewport.padding);
-    expect(layout.paddingRight).toBe(viewport.padding);
-    expect(layout.maximumWidth).toBeGreaterThan(0);
-    expect(layout.contentWidth).toBeLessThanOrEqual(layout.maximumWidth);
-    expect(layout.japaneseCharacters).toBeGreaterThanOrEqual(36);
-    expect(layout.japaneseCharacters).toBeLessThanOrEqual(37);
-    expect(layout.latinCharacters).toBeLessThanOrEqual(75);
+    expect(layout).toEqual({
+      contentWidth: layout.windowWidth - 40,
+      marginLeft: "20px",
+      marginRight: "20px",
+      maximumWidth: "none",
+      windowWidth: layout.windowWidth,
+    });
   }
 });
 

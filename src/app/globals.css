@@ -1,18 +1,211 @@
+/*
+ * Renders every page the way NCSA X Mosaic 2.7 draws HTML. Mosaic has no CSS, so this sheet replaces
+ * author styles with the values Mosaic uses. Sources:
+ * - app-defaults.color: colors, fonts, and Motif widget resources
+ * - libhtmlw/HTML.c and HTMLformat.c: margins, line feeds, lists, bullets, rules, underlines, image borders
+ * - Adobe 75/100 dpi BDF fonts that the font resources resolve to: line heights and glyph widths
+ * - Motif lib/Xm/Color.c: bottom shadow and arm colors that Motif derives from each background
+ *
+ * Deliberate departures, kept for usability and accessibility: focus outlines, the native date picker,
+ * details/summary, search highlights, 24px touch targets, and images that shrink to avoid horizontal overflow.
+ */
+
+/* Page: 20px margin (MARGIN_DEFAULT) and Times 17px with its 19px X font line height. */
 body {
-  max-width: min(75ch, 37ic);
-  margin-right: 0;
-  margin-left: 0;
-  color: #141413;
-  background-color: #f0eee6;
+  margin: 20px;
+  color: #000;
+  font:
+    17px/19px "Times New Roman",
+    Times,
+    serif;
+  background-color: #bfbfbf;
 }
 
-.hero-label {
-  font-size: 3em;
-  font-weight: bold;
+/* A blank line is 90% of the 19px line (percentVerticalSpace); blank lines do not stack. */
+p,
+ul,
+ol,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 17px 0;
 }
 
-.hero-label rt {
-  font-size: 0.5em;
+/* Header fonts are bold Times; line heights come from each X font's maximum ascent and descent. */
+h1 {
+  font-size: 24px;
+  line-height: 28px;
+}
+
+h2 {
+  font-size: 18px;
+  line-height: 21px;
+}
+
+h3 {
+  font-size: 17px;
+  line-height: 20px;
+}
+
+h4 {
+  font-size: 14px;
+  line-height: 18px;
+}
+
+h5 {
+  font-size: 12px;
+}
+
+h6 {
+  font-size: 10px;
+}
+
+/* Lists indent by three of the font's widest glyph (3 x 16px). Only the outermost list gets blank lines. */
+ul,
+ol {
+  padding-left: 48px;
+}
+
+:is(ul, ol) :is(ul, ol) {
+  margin: 0;
+}
+
+/* First-level bullets are 8px filled circles, 16px left of the text. */
+ul > li {
+  position: relative;
+}
+
+ul > li::marker {
+  color: transparent;
+}
+
+ul > li::before {
+  position: absolute;
+  top: 5px;
+  left: -16px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: currentcolor;
+  content: "";
+}
+
+/* Anchors: one 1px underline 3px below the baseline. Visited underlines are dashed in Mosaic, but :visited only allows colors. */
+a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:link {
+  color: #0000b0;
+}
+
+a:visited {
+  color: #3f0f7b;
+}
+
+a:active {
+  color: #f00;
+}
+
+/* Images keep their size but shrink to fit narrow windows instead of overflowing. */
+img {
+  box-sizing: border-box;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Images inside anchors get a 2px border in the anchor color (IMAGE_DEFAULT_BORDER). */
+a img {
+  border: 2px solid;
+}
+
+/* A rule fills one 19px line: the bottom shadow, then the top shadow, at the middle of the line. */
+hr {
+  height: 19px;
+  margin: 0;
+  border: 0;
+  background: linear-gradient(transparent 8px, #676767 8px 9px, #e7e7e7 9px 10px, transparent 10px);
+}
+
+/* Mosaic ignores ruby markup, so the base, the parentheses, and the annotation run inline as plain text. */
+ruby,
+rt,
+rp {
+  display: inline;
+  font: inherit;
+}
+
+/* Text fields: XmTextField with a #9c9c9c background, 5px margins, a sunken 2px shadow, and LucidaTypewriter 14px. */
+input {
+  padding: 5px;
+  border: 2px solid;
+  border-color: #515151 #e7e7e7 #e7e7e7 #515151;
+  color: #000;
+  font:
+    14px/16px "Lucida Sans Typewriter",
+    "Lucida Console",
+    monospace;
+  background-color: #9c9c9c;
+}
+
+/* Push buttons: XmPushButton with #5b0000 Helvetica 14px text, 2px margins, and a raised 2px shadow. */
+button {
+  padding: 2px;
+  border: 2px solid;
+  border-color: #e7e7e7 #676767 #676767 #e7e7e7;
+  color: #5b0000;
+  font:
+    14px/17px Helvetica,
+    Arial,
+    sans-serif;
+  background-color: #bfbfbf;
+}
+
+/* Insensitive Motif labels are stippled; this mixes the text and background colors instead. */
+button:disabled {
+  color: #8d5f5f;
+}
+
+/* An armed push button fills with Motif's arm color and inverts its shadow. */
+button:active:enabled {
+  border-color: #676767 #e7e7e7 #e7e7e7 #676767;
+  background-color: #a2a2a2;
+}
+
+/* Option menus: a raised button with 5px margins and a 15 x 8px raised indicator bar at the right. */
+select:not([size]) {
+  padding: 5px 31px 5px 5px;
+  border: 2px solid;
+  border-color: #e7e7e7 #676767 #676767 #e7e7e7;
+  color: #000;
+  font:
+    14px/17px Helvetica,
+    Arial,
+    sans-serif;
+  background:
+    linear-gradient(#676767, #676767) right 8px top calc(50% + 3px) / 15px 2px no-repeat,
+    linear-gradient(#676767, #676767) right 8px center / 2px 8px no-repeat,
+    linear-gradient(#e7e7e7, #e7e7e7) right 8px top calc(50% - 3px) / 15px 2px no-repeat,
+    linear-gradient(#e7e7e7, #e7e7e7) right 21px center / 2px 8px no-repeat,
+    #bfbfbf;
+  appearance: none;
+}
+
+/* Scrolled lists: XmList with 3px list margins, Helvetica 14px, and a sunken 2px shadow. */
+select[size] {
+  padding: 0 3px;
+  border: 2px solid;
+  border-color: #676767 #e7e7e7 #e7e7e7 #676767;
+  color: #000;
+  font:
+    14px/17px Helvetica,
+    Arial,
+    sans-serif;
+  background-color: #bfbfbf;
 }
 
 .social-links a {
@@ -23,35 +216,4 @@ body {
 #diary-query {
   box-sizing: border-box;
   max-width: 100%;
-}
-
-@media (width < 768px) {
-  body {
-    padding-right: 8px;
-    padding-left: 8px;
-  }
-}
-
-@media (width >= 768px) {
-  body {
-    margin-left: 177px;
-  }
-}
-
-@media (width >= 1024px) {
-  body {
-    margin-left: 223px;
-  }
-}
-
-@media (width >= 1280px) {
-  body {
-    margin-left: 243px;
-  }
-}
-
-@media (width >= 1440px) {
-  body {
-    margin-left: 308px;
-  }
 }

@@ -14,9 +14,12 @@ test("renders the original content and metadata", async ({ page }) => {
   );
   const heroLabel = page.locator("ruby.hero-label");
   await expect(heroLabel.locator("rt")).toHaveText("ARAIGUMA");
-  await expect(heroLabel).toHaveCSS("font-size", "48px");
-  await expect(heroLabel).toHaveCSS("font-weight", "700");
-  await expect(heroLabel.locator("rt")).toHaveCSS("font-size", "24px");
+  // Mosaic ignores ruby markup, so the annotation and its parentheses run inline as body text.
+  await expect(heroLabel).toHaveCSS("font-size", "17px");
+  await expect(heroLabel).toHaveCSS("font-weight", "400");
+  await expect(heroLabel.locator("rt")).toHaveCSS("display", "inline");
+  await expect(heroLabel.locator("rt")).toHaveCSS("font-size", "17px");
+  await expect(heroLabel.locator("rp").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "自己紹介" })).toHaveCount(0);
 
   const writing = page.getByRole("region", { name: "文章" });
@@ -43,7 +46,7 @@ test("renders the original content and metadata", async ({ page }) => {
   await expect(socials.getByRole("link", { name: "GitHub" })).toHaveCount(0);
 });
 
-test("uses the shared native theme without horizontal overflow", async ({ page }) => {
+test("uses the Mosaic theme without horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ height: 640, width: 320 });
 
   const result = await page.locator("body").evaluate((body) => {
@@ -56,27 +59,55 @@ test("uses the shared native theme without horizontal overflow", async ({ page }
   });
 
   expect(result).toEqual({
-    backgroundColor: "rgb(240, 238, 230)",
-    color: "rgb(20, 20, 19)",
+    backgroundColor: "rgb(191, 191, 191)",
+    color: "rgb(0, 0, 0)",
     hasHorizontalOverflow: false,
   });
 });
 
-test("uses the same readable content measure as the diary", async ({ page }) => {
+test("uses Mosaic fonts, link colors, and the full window width", async ({ page }) => {
   await page.setViewportSize({ height: 720, width: 1280 });
 
   const layout = await page.locator("body").evaluate((body) => {
     const style = getComputedStyle(body);
+    const heading = document.querySelector("h1");
+    const sectionHeading = document.querySelector("h2");
+    const link = document.querySelector<HTMLAnchorElement>('a[href="/sasakuri/diary/"]');
+    const linkedImage = document.querySelector("a img");
+    if (heading === null || sectionHeading === null || link === null || linkedImage === null) {
+      throw new TypeError("Missing a styled element.");
+    }
+    const imageStyle = getComputedStyle(linkedImage);
     return {
+      bodyFontSize: style.fontSize,
+      bodyLineHeight: style.lineHeight,
+      contentWidth: body.getBoundingClientRect().width,
+      headingFontSize: getComputedStyle(heading).fontSize,
+      imageBorder: `${imageStyle.borderTopWidth} ${imageStyle.borderTopStyle} ${imageStyle.borderTopColor}`,
+      linkColor: getComputedStyle(link).color,
+      linkUnderlineOffset: getComputedStyle(link).textUnderlineOffset,
       marginLeft: style.marginLeft,
-      maximumWidth: Number.parseFloat(style.maxWidth),
-      width: body.getBoundingClientRect().width,
+      marginRight: style.marginRight,
+      maximumWidth: style.maxWidth,
+      sectionHeadingFontSize: getComputedStyle(sectionHeading).fontSize,
+      windowWidth: document.documentElement.clientWidth,
     };
   });
 
-  expect(layout.marginLeft).toBe("243px");
-  expect(layout.maximumWidth).toBeGreaterThan(0);
-  expect(layout.width).toBeLessThanOrEqual(layout.maximumWidth);
+  expect(layout).toEqual({
+    bodyFontSize: "17px",
+    bodyLineHeight: "19px",
+    contentWidth: layout.windowWidth - 40,
+    headingFontSize: "24px",
+    imageBorder: "2px solid rgb(0, 0, 176)",
+    linkColor: "rgb(0, 0, 176)",
+    linkUnderlineOffset: "3px",
+    marginLeft: "20px",
+    marginRight: "20px",
+    maximumWidth: "none",
+    sectionHeadingFontSize: "18px",
+    windowWidth: layout.windowWidth,
+  });
 });
 
 test("has no automatically detectable accessibility violations", async ({ page }) => {
@@ -98,7 +129,7 @@ test("exports crawler and application metadata", async ({ request }) => {
       lang: "ja",
       scope: "/sasakiuri/",
       start_url: "/sasakiuri/",
-      theme_color: "#f0eee6",
+      theme_color: "#bfbfbf",
     }),
   );
   expect(await robots.text()).toContain("Sitemap: https://slithy.net/sitemap.xml");

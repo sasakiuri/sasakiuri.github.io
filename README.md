@@ -12,6 +12,9 @@ This is the source of `slithy.net`. It generates static files with Next.js and d
 - `/sasakiuri/`: the home page of 梶ヶ谷宜之
 - `/sasakuri/diary/`: a diary that archives public posts on X
 
+Every page is styled to look as if NCSA X Mosaic 2.7 rendered it. See the display specification in
+[architecture.md](docs/architecture.md).
+
 The favicon of the restored SLITHY.NET home page is the one saved in the
 [archive of October 13, 2011](https://web.archive.org/web/20111013212903/http://www.slithy.net/). Pages do not load
 external images or scripts when they are displayed.

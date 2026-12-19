@@ -68,7 +68,7 @@ const checks = [
       manifest.lang !== "ja" ||
       manifest.scope !== "/sasakiuri/" ||
       manifest.start_url !== "/sasakiuri/" ||
-      manifest.theme_color !== "#f0eee6"
+      manifest.theme_color !== "#bfbfbf"
     ) {
       throw new TypeError("Web app manifest does not match the production contract.");
     }

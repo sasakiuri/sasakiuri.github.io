@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { siteContract } from "@/config/site";
 
-import "./slithy.css";
+import "../globals.css";
 
 const { root } = siteContract.routes;
 
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   initialScale: 1,
-  themeColor: "#ffffef",
+  themeColor: "#bfbfbf",
   width: "device-width",
 };
 
