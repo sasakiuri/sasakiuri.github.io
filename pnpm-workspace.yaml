@@ -43,8 +43,17 @@ overrides:
   "puppeteer-core@25>chromium-bidi": "-"
   "typed-rest-client>qs": "6.16.0"
   "serve>compression": "1.8.2"
-  # Replace the vulnerable Vite version reused by automatically installed peers.
-  "vite@8.2.2": "8.2.4"
+  # Replace vulnerable versions of development-only transitive dependencies with their first fixed versions.
+  # Vite: GHSA-p4f5-76q4-ffq7. Also covers the version reused by automatically installed peers.
+  "vite@<8.2.6": "8.2.6"
+  # node-tar via license-checker-rseidelsohn (npm packages and node-gyp): 22 advisories, most fixed only in 8.x.
+  # They declare tar ^7, but the license check only reads the installed tree and never extracts a tarball.
+  "tar@<8.0.2": "8.1.9"
+  # cross-spawn via serve and npm-run-all2: GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f.
+  "cross-spawn@>=7.0.0 <7.1.1": "7.1.1"
+  # ws via Lighthouse and Storybook: GHSA-37g9-w4hg-h9qr.
+  "ws@>=7.0.0 <7.5.14": "7.5.14"
+  "ws@>=8.0.0 <8.23.0": "8.23.0"
 
 allowBuilds:
   esbuild: true

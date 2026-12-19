@@ -8,7 +8,11 @@ overrides:
   puppeteer-core@25>chromium-bidi: '-'
   typed-rest-client>qs: 6.16.0
   serve>compression: 1.8.2
-  vite@8.2.2: 8.2.4
+  vite@<8.2.6: 8.2.6
+  tar@<8.0.2: 8.1.9
+  cross-spawn@>=7.0.0 <7.1.1: 7.1.1
+  ws@>=7.0.0 <7.5.14: 7.5.14
+  ws@>=8.0.0 <8.23.0: 8.23.0
 
 packageExtensionsChecksum: sha256-/6BZrWXnb00HzDFeYVySCL3gg+OP3/h+UVf8+x/Bofo=
 
