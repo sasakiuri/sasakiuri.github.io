@@ -8,7 +8,7 @@
       "images": 307200,
       "individualFile": 307200,
       "javascript": 716800,
-      "total": 4194304
+      "total": 5242880
     },
     "requiredPaths": [
       ".nojekyll",

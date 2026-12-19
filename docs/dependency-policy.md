@@ -1,48 +1,57 @@
-# 依存パッケージの管理方針
+# Dependency policy
 
-## 原則
+## Principles
 
-依存パッケージを追加するには、標準 API や既存のパッケージでは解決できない理由が必要です。本番用の依存パッケージは、ブラウザーまたは本番用ビルドで必要なものに限ります。解析、テスト、文書作成のツールは、`devDependencies`
-または互換性を保つためのワークスペースに分けます。
+Adding a dependency requires a reason that standard APIs and existing packages cannot address. Production dependencies
+are limited to what the browser or the production build needs. Analysis, testing, and documentation tools go in
+`devDependencies` or in a separate workspace kept for compatibility.
 
-すべての直接依存はバージョン番号を固定し、ルートと各ツールの pnpm のロックファイルをコミットします。Node.js と pnpm のバージョンも
-`.node-version`、`.nvmrc`、`packageManager`、Volta で固定します。
+All direct dependencies are pinned to exact versions, and the pnpm lockfile for the root and for each tool is committed.
+Node.js and pnpm versions are also pinned with `.node-version`, `.nvmrc`, `packageManager`, and Volta.
 
-## 取得時の検査
+## Install-time checks
 
-`pnpm-workspace.yaml` は次を強制します。
+`pnpm-workspace.yaml` enforces the following.
 
-- 公開から1,440分未満のバージョンを拒否する。
-- 過去 1 年以内に公開されたパッケージで、npm provenance または署名の信頼度が以前のリリースより下がった場合に拒否する。
-- レジストリーから公開日時を取得できない場合は、インストールを拒否する。
-- 間接依存に Git、SSH、tarball の直接 URL が指定されていたら拒否する。
-- インストールスクリプトは `allowBuilds` で個別に承認し、未審査のスクリプトを拒否する。
-- ワークスペース間の循環依存と peer dependency の不整合を拒否する。
+- Reject versions published less than 1,440 minutes ago.
+- Reject packages published within the past 1 year whose npm provenance or signature trust level is lower than in an
+  earlier release.
+- Reject the installation if the publish time cannot be retrieved from the registry.
+- Reject transitive dependencies specified with Git, SSH, or direct tarball URLs.
+- Approve install scripts individually with `allowBuilds`, and reject scripts that have not been reviewed.
+- Reject circular dependencies between workspaces and peer dependency mismatches.
 
-互換性を補う `packageExtensions`
-と脆弱性対策の override は、対象のパッケージとバージョンを限定し、理由を明記します。すべての peer
-dependency を無視する設定や、すべてのインストールスクリプトを許可する設定は禁止です。
+`packageExtensions` that fill compatibility gaps and overrides for vulnerability fixes must be limited to specific
+packages and versions and must state their reason. Settings that ignore all peer dependencies or allow all install
+scripts are prohibited.
 
-## 更新と例外
+## Updates and exceptions
 
-Dependabot は npm、GitHub Actions、Dev
-Container を週次更新します。更新 PR は、静的解析、単体テスト、ブラウザーテスト、画像比較、性能、セキュリティの検査をすべて通す必要があります。
+Dependabot updates npm packages, GitHub Actions, and the Dev Container weekly. Update PRs must pass all static analysis,
+unit tests, browser tests, and image comparison, plus the performance and security checks.
 
-TypeScript の major 更新は、解析・Mutation
-Testing のツールが使うコンパイラー API とあわせて手動で確認します。minor・patch 更新は Dependabot の対象です。
+TypeScript major updates are reviewed manually together with the compiler APIs used by the analysis and mutation testing
+tools. Minor and patch updates are handled by Dependabot.
 
-npm の脆弱性修正は本番用と開発用をまとめた PR にします。通常更新の7日間の待機は脆弱性修正には適用されないため、公開直後の修正版は pnpm の24時間の取得制限で失敗する場合があります。失敗から26時間後に CI 全体を再実行し、初回を含めて3回まで試します。競合、信頼度の低下、修正版の不在、実装の不具合は再実行だけでは解決しません。停止理由と対応手順は[運用手順](operations.md#依存関係の更新)に記載しています。
+npm vulnerability fixes for production and development dependencies are combined into one PR. The 7-day cooldown for
+regular updates does not apply to vulnerability fixes, so a fixed version published very recently may fail pnpm's
+24-hour fetch restriction. The whole CI is rerun 26 hours after a failure, for up to 3 attempts including the first.
+Conflicts, a lower trust level, a missing fixed version, or a bug in the implementation cannot be resolved by rerunning
+alone. Reasons for stopping and the steps to take are described in
+[the operations guide](operations.md#updating-dependencies).
 
-脆弱性の例外には、アドバイザリー ID、正確な依存経路、バージョン、開発時のみの依存かどうか、失効日が必要です。例外の条件と失効日は
-`scripts/lib/dependency-audit-policy.mjs`
-で管理します。監査と期限確認は同じ期限の判定処理を使い、指定日の UTC の終わりに失効します。`Dependency maintenance`
-は毎朝6:11（日本時間）に確認し、期限まで7日以内になると失敗して Actions の実行結果に表示します。例外は自動延長しません。失効後は依存監査も失敗します。Dependency
-Review の許可設定も、例外の追加・失効時に更新して対象をそろえてください。
+A vulnerability exception requires the advisory ID, the exact dependency path, the version, whether it is a
+development-only dependency, and an expiry date. Exception conditions and expiry dates are managed in
+`scripts/lib/dependency-audit-policy.mjs`. The audit and the expiry check share the same expiry logic, and an exception
+expires at the end of the specified day in UTC. `Dependency maintenance` checks every morning at 6:11 JST and fails when
+an exception is within 7 days of expiry, which shows up in the Actions run results. Exceptions are never extended
+automatically. After expiry, the dependency audit also fails. When an exception is added or expires, also update the
+Dependency Review allow settings so that both cover the same targets.
 
-本番用の依存パッケージには、許可リストに載っているライセンスだけを使えます。新しいライセンスまたはデュアルライセンス表記を追加する場合は、利用条件を確認してから
-`scripts/check-licenses.mjs` の許可リストを更新します。
+Production dependencies may only use licenses on the allowlist. To add a new license or dual-license expression, review
+its terms of use first and then update the allowlist in `scripts/check-licenses.mjs`.
 
-## 確認コマンド
+## Verification commands
 
 ```sh
 pnpm install --frozen-lockfile
@@ -51,5 +60,5 @@ pnpm deps:audit
 pnpm license:check
 ```
 
-`pnpm install` は、ロックファイルの全項目に取得時の検査を再適用します。信頼済みとして検査を省略する `trustLockfile`
-は有効にしません。
+`pnpm install` reapplies the install-time checks to every lockfile entry. `trustLockfile`, which skips the checks by
+treating the lockfile as trusted, is not enabled.
