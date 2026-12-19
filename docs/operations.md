@@ -26,8 +26,8 @@ availability indicator (SLI). The target (SLO) is 99% or higher over the past 30
 - The responses include the content recorded in the site contract, such as the title, images, and contact details.
 - The certificate validates over TLS 1.2 or later and has at least 14 days left before it expires.
 
-For performance, Lighthouse runs 3 times against the built files and the median is checked. Performance must be 0.95 or
-higher. Accessibility and SEO must be 1.00. LCP must be 2,500 ms or less, TBT 200 ms or less, and CLS 0.05 or less. Each
+For performance, Lighthouse runs 3 times against the built files and the median is checked. Performance, Accessibility,
+Best Practices, and SEO must all be 1.00. LCP must be 2,500 ms or less, TBT 200 ms or less, and CLS 0.05 or less. Each
 limit and target is defined in `config/quality-gates.json`.
 
 Scheduled GitHub Actions runs can be delayed, so the monitoring interval is approximate.

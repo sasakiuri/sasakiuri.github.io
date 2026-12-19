@@ -8,7 +8,8 @@ existing URLs. Every page is styled to look as if NCSA X Mosaic 2.7 rendered it.
 
 The site uses the Next.js App Router and React Server Components and generates static files with `output: "export"`.
 Diary search and pagination use a Client Component. Without JavaScript, the latest 50 posts and the yearly archive pages
-remain readable.
+remain readable. The shared stylesheet is inlined into each page with `experimental.inlineCss`, so the first paint does
+not wait for a CSS request. The hero image on the personal page loads with `fetchpriority="high"`.
 
 The Service Worker registration code is an inline script generated from the site contract. Image dimensions are checked
 at build time, and the original WebP files are served. No image conversion server is used.
@@ -196,7 +197,7 @@ The CSS sets the following.
 The following departures from Mosaic are deliberate.
 
 - Focus outlines, the native date picker, `details` and `summary`, and search highlights keep the browser defaults
-- Social links keep touch targets at least 24 px high
+- Links in lists and the `summary` of `details` keep touch targets at least 24 px high, so list lines are 24 px
 - Images shrink to the window width instead of overflowing, and the diary search field is capped at the window width
 - Visited links keep a solid underline, because browsers only allow `:visited` to change colors
 - Japanese text and WebP images are displayed, although Mosaic supported neither
@@ -251,9 +252,7 @@ Container weekly.
 ## Performance limits and targets
 
 - Deployed JavaScript: 200 kB or less after Brotli compression
-- Lighthouse Performance: 0.95 or higher
-- Lighthouse Accessibility and SEO: 1.00
-- Lighthouse Best Practices: 0.95 or higher
+- Lighthouse Performance, Accessibility, Best Practices, and SEO: 1.00
 - LCP: 2,500 ms or less
 - TBT: 200 ms or less
 - CLS: 0.05 or less
