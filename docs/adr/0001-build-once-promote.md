@@ -1,26 +1,30 @@
-# ADR-0001: 同じビルド成果物を検査・配信に使う
+# ADR-0001: Use the same build artifact for checks and deployment
 
-- 状態: 採用
-- 日付: 2026-08-25
+- Status: Accepted
+- Date: 2026-08-25
 
-## 背景
+## Context
 
-ブラウザーテスト、Lighthouse、デプロイの各ジョブで個別にビルドすると、同じコミットの出力が一致するとは限りません。ビルド回数も増えます。Build
-ID が毎回変わると、ファイルの一致や生成元を確認しにくくなります。
+If the browser test, Lighthouse, and deploy jobs each build separately, their outputs for the same commit may not match.
+The number of builds also increases. If the Build ID changes on every build, it becomes harder to confirm that files
+match and where they came from.
 
-## 決定
+## Decision
 
-Next.js の Build ID を静的配信用の固定値にし、`quality` ジョブで一度だけ `out/`
-を生成します。ファイルの構造、サイズ、CSP、SHA-256 を検査し、隠しファイルも含めて Actions artifact に保存します。
+The Next.js Build ID is set to a fixed value for static deployment, and `out/` is generated only once in the `quality`
+job. Its file structure, sizes, CSP, and SHA-256 hashes are checked. The output is then saved as an Actions artifact
+with hidden files included.
 
-Chromium、Firefox、WebKit、Lighthouse は、この artifact をダウンロードして検査します。デプロイも同じファイルを使います。再現可能な tar.gz を作り、SPDX
-SBOM と生成元の証明（build provenance、SBOM attestation）を用意して Pages に配信します。
+The Chromium, Firefox, WebKit, and Lighthouse jobs download this artifact and run their checks on it. Deployment uses
+the same files. A reproducible tar.gz is created and deployed to Pages with an SPDX SBOM and provenance attestations
+(build provenance, SBOM attestation).
 
-週次ジョブでは、一度生成ファイルを消してからビルドする操作を2回行い、全ファイルのパス、サイズ、SHA-256 が一致することを確認します。
+A weekly job runs a clean build 2 times, deleting the generated files before each build, and confirms that the paths,
+sizes, and SHA-256 hashes of all files match.
 
-## 効果と注意点
+## Benefits and caveats
 
-- 検査したファイルをそのまま配信できます。
-- ブラウザーごとのテストを並列実行しても、ビルドは1回です。
-- フレームワークの更新などで出力が毎回変わるようになった場合は、週次の比較で検出できます。
-- 後続ジョブが使う artifact の保存期間と、受け渡し時のハッシュ検査が必要です。
+- The checked files can be deployed as-is.
+- Even when the per-browser tests run in parallel, there is only 1 build.
+- If the output starts changing on every build, for example after a framework update, the weekly comparison detects it.
+- The artifact used by later jobs needs a retention period, and its hash must be verified when it is handed off.

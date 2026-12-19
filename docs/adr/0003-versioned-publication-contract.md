@@ -1,55 +1,67 @@
-# ADR-0003: サイト設定とビルド成果物をハッシュで照合する
+# ADR-0003: Verify the site contract and build artifact with hashes
 
-- 状態: 採用
-- 日付: 2026-09-02
+- Status: Accepted
+- Date: 2026-09-02
 
-## 背景
+## Context
 
-正規 URL、JSON-LD、Web App Manifest、Service
-Worker、sitemap、robots、画像には、同じ URL やメタデータが複数箇所に現れます。外観と既存 URL を保ったまま更新するには、これらの値がそろっていることを確認する必要があります。
+The same URLs and metadata appear in multiple places. These include canonical URLs and JSON-LD, the Web App Manifest and
+Service Worker, the sitemap and robots, and images. To update the site while keeping its appearance and existing URLs,
+these values must be confirmed to be consistent.
 
-以前の成果物の検査は、受け取ったファイルから毎回 manifest を作り直していました。内容が検証に通ることは確認できても、最初に検査したファイルと後続ジョブが受け取ったファイルの一致は確認できませんでした。
+Previously, the build artifact checks rebuilt the manifest from the received files every time. This confirmed that the
+content passed validation, but not that the files received by later jobs matched the files that were originally checked.
 
-## 決定
+## Decision
 
-### サイト設定
+### Site contract
 
-`config/site-contract.json` に形式のバージョンを付け、公開する内容を記載します。対象はオリジン、末尾に `/`
-を持つページ URL、正規 URL、メタデータ、SNS、画像、PWA のスコープ、初回キャッシュのファイル一覧、sitemap と robots です。
+`config/site-contract.json` carries a format version and defines what is published. It covers the origin, page URLs
+ending in `/`, canonical URLs, and metadata. It also covers social links, images, the PWA scope, the list of files
+cached at first install, and the sitemap and robots.
 
-JSON Schema draft
-2020-12、アプリケーションの Zod、ビルド用の検証処理でそれぞれ確認します。想定外のフィールドや不正な値がある場合は処理を中止します。
+The contract is validated separately by JSON Schema draft 2020-12, by Zod in the application, and by the build-time
+validation. Processing stops on unexpected fields or invalid values.
 
-### 出力ファイル
+### Output files
 
-ビルド後に WHATWG 準拠のパーサーで HTML を読みます。属性の重複、引用符のない属性、文書構造の省略を拒否します。JSON-LD、manifest、sitemap、robots、Service
-Worker、画像ヘッダーも読み、設定との一致とファイル間の参照を確認します。参照元と参照先は種類を区別して記録します。
+After the build, HTML is read with a WHATWG-compliant parser. Duplicate attributes, unquoted attributes, and omitted
+document structure are rejected. The JSON-LD, manifest, sitemap, and robots files are also read, as are the Service
+Worker and image headers. These are checked for consistency with the contract and for references between files. The
+source and target of each reference are recorded along with their kinds.
 
-インライン JavaScript は AST で解析します。想定した Service Worker の登録コード以外で `navigator`
-を取得するコードは拒否します。ブラウザーテストでも、登録回数、URL、スコープ、キャッシュの取得方法を照合します。Next.js が生成する RSC データと JavaScript ファイルの内部は解析せず、HTML などから参照できる部分を検査します。
+Inline JavaScript is parsed into an AST. Any code that accesses `navigator`, other than the expected Service Worker
+registration code, is rejected. Browser tests also verify the registration count, URL, scope, and caching strategy. The
+internals of the RSC data and JavaScript files that Next.js generates are not parsed; only the parts referenced from
+HTML and other files are checked.
 
-### ファイル一覧と検査結果のハッシュ
+### File list and check result hashes
 
-検査したファイルのパス、バイト数、メディアタイプ、SHA-1、SHA-256 をパス順に並べ、各項目に長さを付けて `treeSha256`
-を計算します。
+The path, byte size, media type, SHA-1, and SHA-256 of each checked file are listed in path order. `treeSha256` is
+computed over this list, with each field prefixed by its length.
 
-ファイル一覧、合計サイズ、ページ、PWA、sitemap・robots、ファイル間の参照関係をキー順が一定の JSON にまとめ、`sealSha256`
-を計算します。`quality` ジョブだけが `artifact:seal` で manifest を書き出し、後続ジョブは `artifact:verify`
-で保存した値と比較します。検証時に manifest は上書きしません。
+The file list, total size, pages, and PWA data are combined into JSON with a stable key order, together with the sitemap
+and robots and the cross-file references. `sealSha256` is computed from that JSON. Only the `quality` job writes the
+manifest with `artifact:seal`, and later jobs compare it with the saved values using `artifact:verify`. Verification
+never overwrites the manifest.
 
-manifest は静的ファイルと同じ Actions artifact に保存します。`sealSha256`
-は形式を確認した上でジョブ出力にも渡します。シェルのコマンド内へ直接埋め込まず、引用した環境変数として検証処理に渡します。
+The manifest is saved in the same Actions artifact as the static files. `sealSha256` is format-checked and also passed
+as a job output. It is not embedded directly in shell commands; it is passed to the verification step as a quoted
+environment variable.
 
-Service
-Worker のキャッシュも、URL とファイル内容を一定の順序で並べ、長さを付けて SHA-256 を計算します。自己参照を避けるため、Service
-Worker 自身はハッシュの入力と初回キャッシュの対象から外します。
+For the Service Worker cache as well, URLs and file contents are arranged in a fixed order and prefixed with their
+lengths before SHA-256 is computed. To avoid self-reference, the Service Worker itself is excluded from the hash input
+and from the files cached at first install.
 
-## 効果と注意点
+## Benefits and caveats
 
-- 外観や URL を変えずに起きた、メタデータや PWA 設定の不一致を検出できます。
-- ファイルの追加・削除・内容変更、manifest の改変、サイト設定の不一致を区別して報告できます。
-- デプロイ時の照合にはパッケージのインストールが不要です。
-- SPDX 2.3 の SBOM は全ファイルの SHA-1、SHA-256、package verification
-  code を含み、公式の検証処理に通ってから attestation に使います。検証後の SBOM の SHA-256 はジョブ出力でも渡し、attestation の直前に再確認します。
-- サイト設定を変える場合は、schema、アプリケーションが読み込む設定、出力ファイル、画像比較の基準を併せて確認します。
-- HTML の検査は読み取り専用です。生成した HTML をパーサーで書き直しません。ブラウザーと同じ構文で読めない場合は処理を止めます。
+- Mismatches in metadata or PWA settings that occur without changes to the appearance or URLs can be detected.
+- Added, deleted, or modified files, manifest tampering, and site contract mismatches are reported separately.
+- Verification at deploy time requires no package installation.
+- The SPDX 2.3 SBOM includes the SHA-1 and SHA-256 of every file and the package verification code, and it must pass the
+  official validator before it is used for attestation. The SHA-256 of the validated SBOM is also passed as a job output
+  and checked again right before attestation.
+- When changing the site contract, also review the schema, the settings loaded by the application, the output files, and
+  the image comparison baselines.
+- HTML checks are read-only. Generated HTML is never rewritten through the parser. Processing stops if the HTML cannot
+  be read with the same syntax as a browser.
