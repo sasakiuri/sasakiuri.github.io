@@ -7,7 +7,8 @@
  * - Motif lib/Xm/Color.c: bottom shadow and arm colors that Motif derives from each background
  *
  * Deliberate departures, kept for usability and accessibility: focus outlines, the native date picker,
- * details/summary, search highlights, 24px touch targets, and images that shrink to avoid horizontal overflow.
+ * details/summary, search highlights, 24px touch targets for list links, and images that shrink to avoid horizontal
+ * overflow.
  */
 
 /* Page: 20px margin (MARGIN_DEFAULT) and Times 17px with its 19px X font line height. */
@@ -97,6 +98,16 @@ ul > li::before {
 a {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+}
+
+/* List links and disclosure summaries keep 24px touch targets (WCAG 2.2 target size) instead of 19px lines. */
+li > a {
+  display: inline-block;
+  min-height: 24px;
+}
+
+summary {
+  min-height: 24px;
 }
 
 a:link {
@@ -206,11 +217,6 @@ select[size] {
     Arial,
     sans-serif;
   background-color: #bfbfbf;
-}
-
-.social-links a {
-  display: inline-block;
-  min-height: 24px;
 }
 
 #diary-query {

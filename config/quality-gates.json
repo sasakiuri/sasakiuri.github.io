@@ -30,10 +30,10 @@
   },
   "lighthouse": {
     "accessibility": 1,
-    "bestPractices": 0.95,
+    "bestPractices": 1,
     "cumulativeLayoutShift": 0.05,
     "largestContentfulPaintMilliseconds": 2500,
-    "performance": 0.95,
+    "performance": 1,
     "seo": 1,
     "totalBlockingTimeMilliseconds": 200
   },

@@ -13,7 +13,13 @@ export function HomePage() {
         <p>
           <ExternalLink href={hero.sourceUrl}>
             {/* biome-ignore lint/performance/noImgElement: Use a plain img element to keep the browser's default rendering. */}
-            <img alt={hero.image.alt} height={hero.image.height} src={hero.image.src} width={hero.image.width} />
+            <img
+              alt={hero.image.alt}
+              fetchPriority="high"
+              height={hero.image.height}
+              src={hero.image.src}
+              width={hero.image.width}
+            />
           </ExternalLink>
         </p>
         <p>
