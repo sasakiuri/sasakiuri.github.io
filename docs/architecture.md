@@ -1,21 +1,21 @@
-# 構成と設計
+# Architecture and design
 
-`/` は旧 SLITHY.NET の復元ページ、`/sasakiuri/` は個人ページ、`/sasakuri/diary/`
-は X の公開投稿を保存した日記です。外観と既存 URL を保ったまま、Next.js で静的ファイルを生成して GitHub
-Pages に配信します。
+`/` is the restored SLITHY.NET home page, `/sasakiuri/` is the personal page, and `/sasakuri/diary/` is the diary that
+archives public posts from X. Next.js generates static files that are deployed to GitHub Pages while keeping the
+existing appearance and URLs.
 
-## ページの生成
+## Page generation
 
-Next.js App Router と React Server Components を使い、`output: "export"`
-で静的ファイルを生成します。日記の検索とページ送りには Client
-Component を使います。JavaScript が動かない場合も、最新50件と年別ページを読めます。
+The site uses the Next.js App Router and React Server Components and generates static files with `output: "export"`.
+Diary search and pagination use a Client Component. Without JavaScript, the latest 50 posts and the yearly archive pages
+remain readable.
 
-Service
-Worker の登録コードはサイト設定から生成したインラインスクリプトです。画像はビルド時に寸法を検査し、元の WebP を配信します。画像変換用のサーバーは使いません。
+The Service Worker registration code is an inline script generated from the site contract. Image dimensions are checked
+at build time, and the original WebP files are served. No image conversion server is used.
 
 ```text
 src/app/(slithy)/layout.tsx
-  └─ page.tsx ── 旧 SLITHY.NET
+  └─ page.tsx ── restored SLITHY.NET home page
 
 src/app/(personal)/sasakiuri/layout.tsx
   ├─ StructuredData ── siteConfig
@@ -27,182 +27,213 @@ src/app/(personal)/sasakiuri/layout.tsx
 
 src/app/(diary)/sasakuri/diary/page.tsx
   └─ DiaryPage
-       └─ DiaryExplorer ── 最新50件 → 全件検索
+       └─ DiaryExplorer ── latest 50 posts → full search
 
 src/app/(diary)/sasakuri/diary/[year]/page.tsx
-  └─ DiaryPage ── 年別ページ
+  └─ DiaryPage ── yearly archive page
        └─ src/content/diary.json
 
 src/app/(diary)/sasakuri/diary/search-index.json/route.ts
   └─ id, publishedAt, text
 
 src/app/(diary)/sasakuri/diary/feed.xml/route.ts
-  └─ 最新50件 → 年別ページ内の記事リンク
+  └─ latest 50 posts → post links in yearly archive pages
 
-scripts/browser/export-x-diary.js ── 表示中の DOM → JSON
+scripts/browser/export-x-diary.js ── rendered DOM → JSON
 scripts/import-diary-browser-export.mjs ── JSON → src/content/diary.json
 scripts/update-diary.mjs ── FxEmbed → src/content/diary.json
 ```
 
-ルートレイアウトを分け、英語の旧トップページと日本語の個人ページ・日記で、文書言語、メタデータ、CSS を設定しています。旧トップページの HTML と favicon は Wayback
-Machine の保存内容を元に復元し、このリポジトリに置いています。ページの表示時に Wayback Machine へは接続しません。
+Separate root layouts set the document language, metadata, and CSS for the English restored SLITHY.NET home page and for
+the Japanese personal page and diary. The HTML and favicon of the restored SLITHY.NET home page were rebuilt from
+Wayback Machine captures and are kept in this repository. Pages do not connect to the Wayback Machine when they are
+displayed.
 
-## サイト設定
+## Site contract
 
-URL、表示文言、画像寸法、PWA のスコープ、公開ファイルは `config/site-contract.json` に記載します。`siteConfig`
-は、そのうち個人ページで使う設定を読み込みます。`HomePage` は表示を担当し、`ExternalLink` は外部リンクの
-`noopener noreferrer` を指定します。
+URLs, display text, image dimensions, the PWA scope, and published files are defined in `config/site-contract.json`.
+`siteConfig` loads the subset of those settings that the personal page uses. `HomePage` handles rendering, and
+`ExternalLink` sets `noopener noreferrer` on external links.
 
-設定は次の箇所で検証します。
+The settings are validated at the following points.
 
-- アプリケーション: Zod の strict schema
-- CI: Ajv による JSON Schema draft 2020-12 との照合
-- ビルド後: HTML と関連ファイルを読み戻して設定と照合
-- デプロイ直前: Node.js の標準 API で保存済みハッシュと照合
+- Application: Zod strict schema
+- CI: checked against JSON Schema draft 2020-12 with Ajv
+- After the build: HTML and related files are read back and checked against the settings
+- Just before deployment: checked against the saved hashes with Node.js standard APIs
 
-正規 URL、サイトのオリジン、外部 HTTPS
-URL、ディレクトリ、公開ファイル、ビルド成果物のパスは別の型として扱います。設定の不備、PWA のスコープ外にあるファイル、SNS の重複を検出した場合は処理を止めます。読み込んだ設定と子要素はすべて凍結し、実行中の書き換えを防ぎます。
+Canonical URLs, the site origin, and external HTTPS URLs are each a distinct type. Directories, published files, and
+build artifact paths are distinct types as well. Processing stops if it detects an invalid setting, a file outside the
+PWA scope, or a duplicate social link. All loaded settings and their child objects are frozen to prevent changes at
+runtime.
 
-## 日記の取得と保存
+## Diary retrieval and storage
 
-`Update diary`
-が毎日00時23分（日本時間）に FxEmbed の公開 API を呼び出します。API キーや X の認証情報は使いません。投稿者の ID とアカウント名を固定値と照合し、X の投稿 ID から求めた日時と API の日時が一致することを確認します。他人の投稿、リポスト、引用元の本文は保存しません。
+`Update diary` calls the public FxEmbed API every day at 00:23 JST. It uses no API key or X credentials. It checks the
+author's ID and account name against fixed values and confirms that the timestamp derived from the X post ID matches the
+timestamp from the API. Posts by other users, reposts, and the text of quoted posts are not stored.
 
-1ページ20件を要求し、すべて保存済みの本人投稿であるページか終端に達するまで、最大10ページを取得します。固定投稿が1件見つかっただけでは止めません。カーソルの循環、同じ ID に対する本文の不一致、ページ数の上限、通信失敗を検出した場合は保存を中止します。取得と検証がすべて成功した場合だけ、一時ファイルを
-`rename` して日記を更新します。
+It requests 20 posts per page and fetches up to 10 pages, stopping at the end or at a page made up entirely of the
+owner's already-saved posts. Finding a single pinned post does not stop it. Saving is aborted if it detects a cursor
+loop, mismatched text for the same ID, the page limit, or a network failure. The diary is updated by `rename`-ing a
+temporary file only when all fetching and validation succeed.
 
-過去投稿の初回取り込みには、ログイン済みブラウザーで表示された DOM から ID と本文を書き出します。取り込み時にアカウント、形式のバージョン、生成日時、投稿数、フィールドを検証します。外部の画像やスクリプトは取り込みません。
+For the initial import of past posts, IDs and text are exported from the DOM rendered in a logged-in browser. The import
+validates the account, format version, generation time, post count, and fields. External images and scripts are not
+imported.
 
-保存先は `src/content/diary.json`
-です。投稿 ID の重複、URL、日時、新しい順の並びを、更新時とビルド時の両方で検証します。本文を HTML に出力するときは React がエスケープします。
+Posts are stored in `src/content/diary.json`. Duplicate post IDs, URLs, timestamps, and newest-first ordering are
+validated both on update and at build time. React escapes the text when it is rendered to HTML.
 
-## 日記の表示と検索
+## Diary display and search
 
-日記トップは最新50件を表示し、全投稿は年別の静的ページに分けます。トップから各年へリンクし、年別ページには月別目次、各記事への固定リンク、年ごとの正規 URL を設定します。本文へ移動するリンクとページ上部へ戻るリンクは、トップと年別ページの両方に置きます。
+The diary top page shows the latest 50 posts, and all posts are split into static yearly archive pages. The top page
+links to each year, and each yearly archive page has a monthly table of contents, permalinks to each post, and a
+canonical URL for that year. Both the top page and the yearly archive pages have a link that skips to the main content
+and a link back to the top of the page.
 
-HTML と React Server Components のデータが1ファイルに集中しないよう、次のサイズ上限を設けています。
+To keep HTML and React Server Components data from concentrating in a single file, the following size limits apply.
 
-| 対象             | 上限            |
+| Target           | Limit           |
 | ---------------- | --------------- |
-| 個別ファイル     | 307,200 bytes   |
-| HTML の合計      | 1,310,720 bytes |
-| 静的ファイル全体 | 5,242,880 bytes |
+| Individual file  | 307,200 bytes   |
+| Total HTML       | 1,310,720 bytes |
+| All static files | 5,242,880 bytes |
 
-日記の出力は月に約40 KB増えるため、全体の上限は現在の増加ペースで約2年分の余裕を持たせています。
+The diary adds about 40 KB of output a month, so the total limit leaves room for about two years of growth.
 
-ページの読み込み後に、同じサイトの `search-index.json`
-を取得して全件検索に切り替えます。含めるのは投稿 ID、公開日時、本文だけです。ブラウザーでも件数、フィールド、形式、重複、時系列を検証します。取得や検証に失敗した場合は最新50件の表示を残し、再読み込みボタンで再取得できます。
+After the page loads, it fetches `search-index.json` from the same site and switches to full search. The index contains
+only post IDs, publication timestamps, and text. The browser also validates the count, fields, format, duplicates, and
+chronological order. If fetching or validation fails, the latest 50 posts stay visible and a reload button fetches the
+index again.
 
-検索では NFKC 正規化、複数語の AND 条件、完全一致、編集距離、部分列の一致を使います。数値を含む語は日付との誤一致を避けるため、完全一致だけにします。既定の並び順は関連順、検索語が空の場合は新しい順です。
+Search uses NFKC normalization, AND matching across multiple terms, exact matching, edit distance, and subsequence
+matching. Terms containing digits only match exactly, to avoid false matches with dates. Results are sorted by relevance
+by default, or newest first when the query is empty.
 
-入力中は関連する本文から3語以内の検索語候補を最大5件作り、検索欄の直後の `select`
-に表示します。候補の前に見出しやリストの余白は置きません。マウス、上下キー、Enter、Escape で操作できます。選択した候補は検索欄に入り、一致した語は本文中の
-`mark` で強調されます。
+While the user types, up to 5 query suggestions of 3 words or fewer are built from relevant post text and shown in a
+`select` right after the search field. No heading or list padding precedes the suggestions. They can be operated with
+the mouse, the up and down arrow keys, Enter, and Escape. A selected suggestion is placed in the search field, and
+matching terms are highlighted in the post text with `mark`.
 
-引用符による完全一致、先頭の `-` による除外、`OR`
-で区切った条件にも対応します。これらの構文を入力中は候補を出しません。年と開始日・終了日で絞り込めます。並び順は関連順・新しい順・古い順、表示件数は10、25、50、100件を選べます。検索語、年、期間、並び順、件数、ページは History
-API で URL に記録します。再読み込み、共有、戻る・進むで同じ条件を復元でき、条件はまとめて解除できます。
+Search also supports exact phrases in quotes, exclusion with a leading `-`, and conditions separated by `OR`. No
+suggestions are shown while this syntax is being typed. Results can be filtered by year and by start and end dates.
+Results can be sorted by relevance, newest first, or oldest first. The page size can be 10, 25, 50, or 100 posts. The
+History API records the query, year, and date range in the URL together with the sort order, page size, and page.
+Reloading, sharing, and back/forward navigation restore the same conditions, and all conditions can be cleared at once.
 
-`feed.xml`
-は最新50件の Atom フィードです。項目の識別子とリンクは年別ページ内の記事を指し、元投稿の URL は含めません。ページのメタデータと購読リンクから参照できます。`archive.txt`
-は全件の日時と本文を出力します。検索インデックスは JSON での保存にも使います。
+`feed.xml` is an Atom feed of the latest 50 posts. Entry IDs and links point to posts in the yearly archive pages and do
+not include the original post URLs. The feed is referenced from the page metadata and a subscribe link. `archive.txt`
+outputs the timestamp and text of every post. The search index also serves as the JSON download.
 
-## メタデータとオフライン表示
+## Metadata and offline display
 
-Metadata API と1,200 × 630 px の PNG を使い、正規 URL、Open Graph、Twitter Card を出力します。JSON-LD の `ProfilePage`
-と `Person` は検証済みの設定から作り、埋め込み前に `<` を Unicode エスケープに変換します。
+The Metadata API and a 1,200 × 630 px PNG produce the canonical URL, Open Graph, and Twitter Card output. The JSON-LD
+`ProfilePage` and `Person` are built from the validated settings, and `<` is converted to a Unicode escape before
+embedding.
 
-`/sasakiuri/` の Web App Manifest には、192 px の通常アイコンと512 px の maskable アイコンを指定します。Service
-Worker のスコープは `/sasakiuri/`
-です。同じオリジンへの GET だけを扱い、ページの移動は network-first、画像・フォント・CSS・JavaScript は stale-while-revalidate で取得します。
+The Web App Manifest for `/sasakiuri/` specifies a 192 px regular icon and a 512 px maskable icon. The Service Worker
+scope is `/sasakiuri/`. It handles only same-origin GET requests, using network-first for navigation and
+stale-while-revalidate for images, fonts, CSS, and JavaScript.
 
-ビルド後、公開ファイルの URL と内容から SHA-256 を求め、初回インストール時に保存するファイル一覧とキャッシュのバージョンを生成します。URL とファイル内容は長さ付きでハッシュ計算に渡します。これで、区切り位置の異なるデータを区別します。
+After the build, SHA-256 hashes are computed from the URLs and contents of the published files to generate the list of
+files cached at first install and the cache version. URLs and file contents are passed to the hash with length prefixes.
+This distinguishes data whose boundaries fall at different positions.
 
-各 HTML のインラインスクリプトから SHA-256 を求め、CSP の `meta` 要素に列挙します。スクリプトに `unsafe-inline`
-は許可しません。CSP を挿入した後の HTML をキャッシュのハッシュ計算に使います。
+The SHA-256 hash of each inline script in each HTML file is listed in a CSP `meta` element. `unsafe-inline` is not
+allowed for scripts. The cache hash is computed from the HTML after the CSP is inserted.
 
-ブラウザーの HTTP キャッシュを消した状態で、オフラインでも同じ HTML と表示になることをテストします。オフライン専用の画面は設けません。`/.well-known/security.txt`
-には、非公開の脆弱性報告先と `SECURITY.md` を記載しています。
+Tests confirm that, with the browser HTTP cache cleared, pages render the same HTML and look the same offline. There is
+no dedicated offline page. `/.well-known/security.txt` lists the private vulnerability reporting channel and
+`SECURITY.md`.
 
-## TypeScript の使い分け
+## TypeScript versions
 
-アプリケーションは TypeScript 7 を使います。dependency-cruiser、Madge、Stryker 用には、`tools/architecture` と
-`tools/mutation` に TypeScript 5.9 のワークスペースを置いています。これらのツールが使う API と TypeScript
-7 の互換性を分けて扱うためです。
+The application uses TypeScript 7. For dependency-cruiser, Madge, and Stryker, `tools/architecture` and `tools/mutation`
+hold TypeScript 5.9 workspaces. This keeps compatibility between TypeScript 7 and the APIs these tools use as a separate
+concern.
 
-動的に読み込む TypeScript の peer dependency は、pnpm の `packageExtensions`
-で指定します。ルートと各ツールのロックファイルを分け、Dependabot が TypeScript
-7 と5を別々に更新できるようにしています。取得時の検査は、共通の `pnpm-workspace.yaml` を使います。
+Dynamically loaded TypeScript peer dependencies are declared with pnpm `packageExtensions`. The root and each tool have
+their own lockfile so that Dependabot can update TypeScript 7 and 5 independently. Install-time checks use the shared
+`pnpm-workspace.yaml`.
 
-- Next.js、アプリケーション、テストの型検査には TypeScript 7 を使う。
-- 依存グラフの解析と Mutation Testing にだけ TypeScript 5.9 を使う。
-- peer dependency の例外は対象の依存に限り、全体の検査は無効にしない。
+- Use TypeScript 7 for type checking Next.js, the application, and tests.
+- Use TypeScript 5.9 only for dependency graph analysis and mutation testing.
+- Limit peer dependency exceptions to the affected dependencies, and do not disable the checks globally.
 
-## 表示仕様
+## Display specification
 
-個人ページと日記は、ブラウザー標準の見出し、段落、リスト、リンク、ルビ、時刻表示を使います。要素間の余白、書体、文字サイズ、リンク色、フォーカス表示もブラウザーの標準スタイルに従います。追加する CSS は次の範囲です。
+The personal page and the diary use standard browser elements for headings, paragraphs, lists, and links. Ruby and time
+displays also use standard elements. Spacing between elements, typefaces, font sizes, link colors, and focus indicators
+follow the browser's default styles. The added CSS is limited to the following.
 
-- 背景色: `#f0eee6`
-- 本文色: `#141413`
-- 本文幅: 欧文75chと和文37icのうち小さい方
-- 左余白: 画面幅1440、1280、1024、768 pxで、それぞれ308、243、223、177 px。それ未満では0 px
-- 内側余白: 画面幅768 px未満では左右8 px
-- 名前の見出し: 本文の3倍、ルビはその半分、太字
-- SNS リンクのタッチ領域: 高さ24 px以上
-- 日記の検索欄: ブラウザーの既定幅を使い、表示領域の幅を上限にする
+- Background color: `#f0eee6`
+- Text color: `#141413`
+- Text width: the smaller of 75ch for Latin text and 37ic for Japanese text
+- Left margin: 308 px at a 1440 px screen width, 243 px at 1280 px, 223 px at 1024 px, and 177 px at 768 px. 0 px below
+  768 px
+- Inner padding: 8 px on the left and right below a 768 px screen width
+- Name heading: 3 times the body text size with ruby at half that size, bold
+- Touch targets for social links: at least 24 px high
+- Diary search field: browser default width, capped at the viewport width
 
-画像の表示寸法は300 × 264 pxです。CSS がなくても、画面幅320 pxで横にはみ出さない寸法です。記事には
-`article`、内容のまとまりには `section`、区切りには `hr`、本文の改行には `br` を使います。各記事には見出しを付けます。
+The image is displayed at 300 × 264 px. At this size it does not overflow horizontally on a 320 px wide screen, even
+without CSS. Posts use `article`, content groups use `section`, dividers use `hr`, and line breaks in post text use
+`br`. Each post has a heading.
 
-年別ページはリストとリンクで移動でき、現在の年に `aria-current="page"` を指定します。検索とページ送りには
-`form`、`input`、`select`、`button`
-を使います。期間入力の間には狭い画面で折り返せる位置を設け、読み込み状態と件数はライブリージョンで通知します。
+Yearly archive pages are navigated with a list of links, and the current year has `aria-current="page"`. Search and
+pagination use `form`, `input`, `select`, and `button`. The date range inputs have a point between them where they can
+wrap on narrow screens, and the loading state and result count are announced through a live region.
 
-個人ページの先頭は、名前、画像、ルビを含む `header` です。「文章」と「作ったもの」は別々の `section`、SNS のリンクは
-`nav` に置き、各まとまりを `hr`
-で区切ります。自己紹介や論述は公開する内容ができた段階で追加します。日記の絞り込み、並び順、候補、ページ送り、強調表示には専用の CSS を追加しません。
+The personal page starts with a `header` that contains the name, image, and ruby. 「文章」 (writing)
+and 「作ったもの」 (things I made) are separate `section` elements, social links are in a `nav`, and each group is
+separated by an `hr`. A self-introduction and essays will be added once there is content to publish. Diary filtering,
+sorting, suggestions, pagination, and highlighting get no dedicated CSS.
 
-390 × 844 pxと1280 × 720 pxの Chromium スクリーンショットを比較し、意図しない差分があれば CI を失敗させます。320
-px幅で横にあふれないことも確認します。旧トップページは1280 × 720
-pxの復元元画像と比較し、見出し、引用文、日付、favicon、外部通信がないこともテストします。
+Chromium screenshots at 390 × 844 px and 1280 × 720 px are compared, and CI fails on any unintended difference. Tests
+also confirm there is no horizontal overflow at 320 px width. The restored SLITHY.NET home page is compared with the
+1280 × 720 px source image. Tests also check its heading, quote, date, and favicon, and that it makes no external
+requests.
 
-## CI での検査
+## Checks in CI
 
-| 検査対象                 | ツールと基準                                                                                              |
-| ------------------------ | --------------------------------------------------------------------------------------------------------- |
-| 書式と文章               | Prettier、Biome、Stylelint、Textlint、CSpell                                                              |
-| モジュール間の依存と循環 | dependency-cruiser、Madge                                                                                 |
-| 型                       | Next.js のルート型生成と TypeScript の strict 設定                                                        |
-| 単体テスト               | Vitest、fast-check。`src/components` と `src/config` の対象コードはカバレッジ100%                         |
-| コンポーネント           | Storybook の操作テストとブラウザーでの axe 検査                                                           |
-| テストの検出力           | Stryker。HTTPS と外部リンクの Mutation Testing は95%以上                                                  |
-| 未使用コードと依存       | Knip                                                                                                      |
-| JavaScript のサイズ      | size-limit。Brotli 圧縮後200 kB以下                                                                       |
-| 性能とアクセシビリティ   | Lighthouse を3回実行し、中央値を比較                                                                      |
-| ブラウザーでの動作       | Playwright。Chromium、Firefox、WebKit で機能、オフライン動作、axe、画像差分を検査                         |
-| 依存パッケージ           | ライセンス許可リスト、pnpm audit、Dependency Review、OSV、CodeQL、Gitleaks                                |
-| GitHub Actions           | actionlint、zizmor。Action はコミット SHA で固定                                                          |
-| 出力ファイル             | サイト設定、URL、メタデータ、JSON-LD、manifest、sitemap、robots、Service Worker、画像寸法、参照先との照合 |
-| 配信前の変更             | 保存したファイル一覧・検査結果・ハッシュとの比較                                                          |
-| ビルドの再現性           | ビルドを2回行い、全ファイルを比較                                                                         |
-| 公開サイト               | HTTP 応答、ページ内容、オフライン用ファイル、TLS 証明書の定期検査                                         |
+| Target                         | Tools and criteria                                                                                                                                |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Formatting and prose           | Prettier, Biome, Stylelint, Textlint, CSpell                                                                                                      |
+| Module dependencies and cycles | dependency-cruiser, Madge                                                                                                                         |
+| Types                          | Next.js route type generation and TypeScript strict settings                                                                                      |
+| Unit tests                     | Vitest, fast-check. 100% coverage for the target code in `src/components` and `src/config`                                                        |
+| Components                     | Storybook interaction tests and in-browser axe checks                                                                                             |
+| Test effectiveness             | Stryker. Mutation score of 95% or higher for HTTPS and external links                                                                             |
+| Unused code and dependencies   | Knip                                                                                                                                              |
+| JavaScript size                | size-limit. 200 kB or less after Brotli compression                                                                                               |
+| Performance and accessibility  | Lighthouse run 3 times, comparing the median                                                                                                      |
+| Browser behavior               | Playwright. Checks features, offline behavior, axe, and image diffs in Chromium, Firefox, and WebKit                                              |
+| Dependencies                   | License allowlist, pnpm audit, Dependency Review, OSV, CodeQL, Gitleaks                                                                           |
+| GitHub Actions                 | actionlint, zizmor. Actions are pinned to commit SHAs                                                                                             |
+| Output files                   | Checks against the site contract, URLs, metadata, JSON-LD, manifest, sitemap, robots, Service Worker, image dimensions, and cross-file references |
+| Changes before deployment      | Comparison with the saved file list, check results, and hashes                                                                                    |
+| Build reproducibility          | Two builds, comparing every file                                                                                                                  |
+| Live site                      | Scheduled checks of HTTP responses, page content, offline files, and the TLS certificate                                                          |
 
-`quality` ジョブで一度だけ作った `out/`
-と検証用ファイルを、後続のテストとデプロイで共用します。ファイルの追加・削除・内容変更と検査結果の変更をハッシュで確認し、検査したファイルをそのまま配信します。
+The `out/` directory and verification files are built only once in the `quality` job and shared by the later test and
+deploy jobs. Hashes detect added, deleted, or modified files and changed check results, so the checked files are
+deployed as-is.
 
-CI では CycloneDX/SPDX SBOM、SLSA
-provenance、ライセンス一覧、JUnit、各テストのレポート、ファイル一覧と検証用ハッシュを保存します。検査結果全体のハッシュは形式を確認し、成果物とジョブ出力の両方で後続処理へ渡します。依存パッケージ、GitHub
-Actions、Dev Container は Dependabot が週次で更新します。
+CI saves CycloneDX/SPDX SBOMs, SLSA provenance, and the license list. It also saves JUnit results, each test's report,
+and the file list with verification hashes. The hash of the overall check results is format-checked and passed to later
+steps through both the build artifact and a job output. Dependabot updates dependencies, GitHub Actions, and the Dev
+Container weekly.
 
-## 性能の上限と目標値
+## Performance limits and targets
 
-- 配信 JavaScript: Brotli 圧縮後200 kB以下
-- Lighthouse Performance: 0.95以上
-- Lighthouse Accessibility と SEO: 1.00
-- Lighthouse Best Practices: 0.95以上
-- LCP: 2,500 ms以下
-- TBT: 200 ms以下
-- CLS: 0.05以下
+- Deployed JavaScript: 200 kB or less after Brotli compression
+- Lighthouse Performance: 0.95 or higher
+- Lighthouse Accessibility and SEO: 1.00
+- Lighthouse Best Practices: 0.95 or higher
+- LCP: 2,500 ms or less
+- TBT: 200 ms or less
+- CLS: 0.05 or less
 
-ブラウザーテストでは、外部通信やブラウザーエラーがないこと、未圧縮 JavaScript のサイズと Navigation
-Timing が設定した上限内に収まることも検査します。
+Browser tests also check that there are no external requests or browser errors, and that uncompressed JavaScript size
+and Navigation Timing stay within the configured limits.

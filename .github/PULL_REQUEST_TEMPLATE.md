@@ -1,24 +1,25 @@
-## 概要
+## Summary
 
-<!-- 何を変えたか、なぜ変えたかを書いてください。 -->
+<!-- Describe what you changed and why. -->
 
-## 変更種別
+## Type of change
 
-- [ ] 表示または機能
-- [ ] リファクタリング
-- [ ] テストまたは検査ツール
-- [ ] CI/CD または依存更新
-- [ ] ドキュメント
+- [ ] UI or feature
+- [ ] Refactoring
+- [ ] Tests or checking tools
+- [ ] CI/CD or dependency updates
+- [ ] Documentation
 
-## デザイン
+## Design
 
-- [ ] デザイン変更はありません。
-- [ ] デザイン変更があり、PC とモバイルの画像差分を確認しました。
+- [ ] There are no design changes.
+- [ ] There are design changes, and I reviewed the image diffs for desktop and mobile.
 
-## 確認
+## Checks
 
-- [ ] `pnpm validate` を実行しました。
-- [ ] 必要なテストとドキュメントを更新しました。
-- [ ] 秘密情報や不要な生成物を含めていません。
-- [ ] 権限や外部入力の扱い、依存パッケージの管理方針、SLO、ロールバックへの影響を確認しました。
-- [ ] ビルドまたはデプロイの変更時は、成果物のハッシュ照合とビルドの再現性を検査しました。
+- [ ] I ran `pnpm validate`.
+- [ ] I updated the necessary tests and documentation.
+- [ ] This does not include secrets or unneeded generated files.
+- [ ] I checked the impact on permissions and external input handling, the dependency management policy, SLOs, and
+      rollback.
+- [ ] For build or deployment changes, I checked the build artifact hashes and build reproducibility.

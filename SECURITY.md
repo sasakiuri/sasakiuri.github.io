@@ -1,20 +1,21 @@
-# セキュリティポリシー
+# Security policy
 
-## 対象
+## Scope
 
-`1.x` ブランチの最新状態のみをサポートします。過去のコミットや、第三者が再配布した成果物は対象外です。
+Only the latest state of the `1.x` branch is supported. Past commits and build artifacts redistributed by third parties
+are out of scope.
 
-## 脆弱性の報告
+## Reporting a vulnerability
 
-脆弱性の可能性がある内容は、公開 Issue に記載せず、GitHub の
-[Private vulnerability reporting](https://github.com/sasakiuri/sasakiuri.github.io/security/advisories/new)
-から報告してください。
+Do not post potential vulnerabilities in public issues. Report them through GitHub
+[Private vulnerability reporting](https://github.com/sasakiuri/sasakiuri.github.io/security/advisories/new) instead.
 
-わかる範囲で、次の情報を添えてください。
+Please include as much of the following information as you can.
 
-- 影響を受ける URL、ファイル、コミット
-- 再現手順と期待される安全な挙動
-- 想定される影響
-- 可能であれば、緩和策または修正案
+- Affected URLs, files, or commits
+- Steps to reproduce and the expected safe behavior
+- Potential impact
+- Mitigations or proposed fixes, if possible
 
-報告内容を確認し、公開方法と修正時期を報告者と相談します。修正が公開されるまでは、詳細の公開を控えてください。
+The maintainer reviews each report and discusses the disclosure approach and fix timeline with the reporter. Please do
+not disclose details until a fix is released.

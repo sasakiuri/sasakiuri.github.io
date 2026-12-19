@@ -1,19 +1,19 @@
-name: 改善の提案
-description: 解決したい課題と改善案を書いてください。
+name: Improvement proposal
+description: Describe the problem you want to solve and your proposed improvement.
 body:
   - type: textarea
     attributes:
-      label: 課題
-      description: 解決したい課題や利用場面を書いてください。
+      label: Problem
+      description: Describe the problem you want to solve or the use case.
     validations:
       required: true
   - type: textarea
     attributes:
-      label: 提案
-      description: 期待する動作と、現在のデザインへの影響を書いてください。
+      label: Proposal
+      description: Describe the expected behavior and its impact on the current design.
     validations:
       required: true
   - type: textarea
     attributes:
-      label: 代替案
-      description: 検討した別の方法があれば書いてください。
+      label: Alternatives
+      description: Describe any other approaches you considered.
