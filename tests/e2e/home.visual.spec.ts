@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// The design intentionally uses each browser's native fonts, whose glyph metrics vary across Linux distributions.
+// The design names generic Times-like fonts, whose glyph metrics vary across Linux distributions.
 const maximumNativeFontDifference = 0.09;
 
 async function waitForStablePage(page: Page) {
@@ -8,7 +8,7 @@ async function waitForStablePage(page: Page) {
   await page.evaluate(async () => document.fonts.ready);
 }
 
-test("desktop uses the narrow native design", async ({ page }) => {
+test("desktop uses the Mosaic design", async ({ page }) => {
   await page.setViewportSize({ height: 720, width: 1280 });
   await waitForStablePage(page);
 
@@ -17,7 +17,7 @@ test("desktop uses the narrow native design", async ({ page }) => {
   });
 });
 
-test("mobile uses the narrow native design", async ({ page }) => {
+test("mobile uses the Mosaic design", async ({ page }) => {
   await page.setViewportSize({ height: 844, width: 390 });
   await waitForStablePage(page);
 

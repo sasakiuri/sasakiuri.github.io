@@ -7,7 +7,7 @@
   "origin": "https://slithy.net",
   "pwa": {
     "manifest": {
-      "backgroundColor": "#f0eee6",
+      "backgroundColor": "#bfbfbf",
       "categories": ["personalization", "productivity"],
       "display": "standalone",
       "icons": [
@@ -27,7 +27,7 @@
       "orientation": "any",
       "publicPath": "/sasakiuri/manifest.webmanifest",
       "shortName": "梶ヶ谷 宜之",
-      "themeColor": "#f0eee6"
+      "themeColor": "#bfbfbf"
     },
     "serviceWorker": {
       "additionalPrecachePaths": ["/sasakiuri/icon.svg"],

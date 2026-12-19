@@ -2,7 +2,7 @@
 
 `/` is the restored SLITHY.NET home page, `/sasakiuri/` is the personal page, and `/sasakuri/diary/` is the diary that
 archives public posts from X. Next.js generates static files that are deployed to GitHub Pages while keeping the
-existing appearance and URLs.
+existing URLs. Every page is styled to look as if NCSA X Mosaic 2.7 rendered it.
 
 ## Page generation
 
@@ -44,9 +44,10 @@ scripts/import-diary-browser-export.mjs ── JSON → src/content/diary.json
 scripts/update-diary.mjs ── FxEmbed → src/content/diary.json
 ```
 
-Separate root layouts set the document language, metadata, and CSS for the English restored SLITHY.NET home page and for
-the Japanese personal page and diary. The HTML and favicon of the restored SLITHY.NET home page were rebuilt from
-Wayback Machine captures and are kept in this repository. Pages do not connect to the Wayback Machine when they are
+Separate root layouts set the document language and metadata for the English restored SLITHY.NET home page and for the
+Japanese personal page and diary. All three layouts load the same `src/app/globals.css`. The HTML and favicon of the
+restored SLITHY.NET home page were rebuilt from Wayback Machine captures and are kept in this repository. Its original
+stylesheet is not kept, because Mosaic ignores author styles. Pages do not connect to the Wayback Machine when they are
 displayed.
 
 ## Site contract
@@ -163,23 +164,45 @@ their own lockfile so that Dependabot can update TypeScript 7 and 5 independentl
 
 ## Display specification
 
-The personal page and the diary use standard browser elements for headings, paragraphs, lists, and links. Ruby and time
-displays also use standard elements. Spacing between elements, typefaces, font sizes, link colors, and focus indicators
-follow the browser's default styles. The added CSS is limited to the following.
+Every page looks as if NCSA X Mosaic 2.7 rendered it with its default resources. Mosaic has no CSS, so
+`src/app/globals.css` replaces author styles with the values Mosaic uses. The values come from these sources.
 
-- Background color: `#f0eee6`
-- Text color: `#141413`
-- Text width: the smaller of 75ch for Latin text and 37ic for Japanese text
-- Left margin: 308 px at a 1440 px screen width, 243 px at 1280 px, 223 px at 1024 px, and 177 px at 768 px. 0 px below
-  768 px
-- Inner padding: 8 px on the left and right below a 768 px screen width
-- Name heading: 3 times the body text size with ruby at half that size, bold
-- Touch targets for social links: at least 24 px high
-- Diary search field: browser default width, capped at the viewport width
+- Mosaic `app-defaults.color`: colors, fonts, and Motif widget resources
+- Mosaic `libhtmlw/HTML.c` and `libhtmlw/HTMLformat.c`: margins, line feeds, lists, bullets, rules, underlines, and
+  image borders
+- The Adobe 75 dpi and 100 dpi BDF fonts that the font resources resolve to: line heights and glyph widths
+- Motif `lib/Xm/Color.c`: the bottom shadow and arm colors that Motif derives from each background
 
-The image is displayed at 300 × 264 px. At this size it does not overflow horizontally on a 320 px wide screen, even
-without CSS. Posts use `article`, content groups use `section`, dividers use `hr`, and line breaks in post text use
-`br`. Each post has a heading.
+The CSS sets the following.
+
+- Page: `#bfbfbf` background, `#000` text, and a 20 px margin on all sides. Text fills the window width
+- Typeface: `"Times New Roman", Times, serif` at 17 px with a 19 px line height. Japanese text falls back to each
+  platform's serif typeface
+- Headings: bold Times. `h1` is 24/28 px, `h2` 18/21 px, `h3` 17/20 px, and `h4` 14/18 px
+- Blank lines: paragraphs, headings, and outermost lists are separated by 17 px, which is 90% of a body line. Blank
+  lines do not stack
+- Lists: indented 48 px. First-level bullets are 8 px filled circles placed 16 px left of the text
+- Links: unvisited `#0000b0`, visited `#3f0f7b`, and active `#f00`. The underline is 1 px thick and 3 px below the
+  baseline
+- Linked images: a 2 px border in the link color
+- Horizontal rules: one 19 px line with a `#676767` line above a `#e7e7e7` line in the middle
+- Ruby: the base text, parentheses, and annotation run inline as body text, as Mosaic ignores ruby markup
+- Text fields: `#9c9c9c` background, 5 px padding, a sunken 2 px bevel, and a 14 px typewriter font
+- Buttons: `#5b0000` Helvetica 14 px text, 2 px padding, and a raised 2 px bevel. A pressed button turns `#a2a2a2` with
+  a sunken bevel
+- Select menus: a raised Motif option menu with a 15 × 8 px raised indicator bar. The suggestion list is a sunken list
+- Bevel colors: `#e7e7e7` for the top shadow. The bottom shadow is `#676767` on gray and `#515151` on text fields
+
+The following departures from Mosaic are deliberate.
+
+- Focus outlines, the native date picker, `details` and `summary`, and search highlights keep the browser defaults
+- Social links keep touch targets at least 24 px high
+- Images shrink to the window width instead of overflowing, and the diary search field is capped at the window width
+- Visited links keep a solid underline, because browsers only allow `:visited` to change colors
+- Japanese text and WebP images are displayed, although Mosaic supported neither
+
+The image is displayed at 300 × 264 px and shrinks to fit narrower windows. Posts use `article`, content groups use
+`section`, dividers use `hr`, and line breaks in post text use `br`. Each post has a heading.
 
 Yearly archive pages are navigated with a list of links, and the current year has `aria-current="page"`. Search and
 pagination use `form`, `input`, `select`, and `button`. The date range inputs have a point between them where they can
@@ -188,12 +211,12 @@ wrap on narrow screens, and the loading state and result count are announced thr
 The personal page starts with a `header` that contains the name, image, and ruby. 「文章」 (writing)
 and 「作ったもの」 (things I made) are separate `section` elements, social links are in a `nav`, and each group is
 separated by an `hr`. A self-introduction and essays will be added once there is content to publish. Diary filtering,
-sorting, suggestions, pagination, and highlighting get no dedicated CSS.
+sorting, suggestions, pagination, and highlighting get no dedicated CSS beyond the Motif styles shared by form controls.
 
 Chromium screenshots at 390 × 844 px and 1280 × 720 px are compared, and CI fails on any unintended difference. Tests
-also confirm there is no horizontal overflow at 320 px width. The restored SLITHY.NET home page is compared with the
-1280 × 720 px source image. Tests also check its heading, quote, date, and favicon, and that it makes no external
-requests.
+also confirm there is no horizontal overflow at 320 px width. The restored SLITHY.NET home page is compared with a 1280
+× 720 px screenshot of its Mosaic-style rendering. Tests also check its heading, quote, date, and favicon, and that it
+makes no external requests.
 
 ## Checks in CI
 
