@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { compareFiles, createArtifactManifest, verifyArtifactManifest } from "./artifact-manifest.mjs";
-import { siteContract } from "./site-contract.mjs";
+import { getExpectedExternalLinks, siteContract } from "./site-contract.mjs";
 
 const contractSha256 = sha256("contract");
 const files = [
@@ -12,6 +12,7 @@ const files = [
   fileRecord("sitemap.xml", "sitemap", "application/xml"),
   fileRecord("robots.txt", "robots", "text/plain"),
   fileRecord("sasakiuri/index.html", "personal", "text/html"),
+  fileRecord("sasakiuri/works/index.html", "works", "text/html"),
   fileRecord("sasakuri/diary/index.html", "diary", "text/html"),
   fileRecord("index.html", "root", "text/html"),
 ];
@@ -45,6 +46,7 @@ describe("artifact integrity seal", () => {
       "sasakiuri/index.html",
       "sasakiuri/manifest.webmanifest",
       "sasakiuri/sw.js",
+      "sasakiuri/works/index.html",
       "sasakuri/diary/index.html",
       "sitemap.xml",
     ]);
@@ -143,7 +145,12 @@ function manifest() {
         robots: fileEvidence(siteContract.discovery.robotsArtifactPath),
         sitemap: {
           ...fileEvidence(siteContract.discovery.sitemapArtifactPath),
-          urls: [siteContract.routes.root.url, siteContract.routes.personal.url, siteContract.routes.diary.url],
+          urls: [
+            siteContract.routes.root.url,
+            siteContract.routes.personal.url,
+            siteContract.routes.works.url,
+            siteContract.routes.diary.url,
+          ],
         },
       },
       pwa: {
@@ -157,13 +164,15 @@ function manifest() {
           version: "0123456789abcdef",
         },
       },
-      routes: [siteContract.routes.root, siteContract.routes.personal, siteContract.routes.diary].map((route) => ({
+      routes: [
+        siteContract.routes.root,
+        siteContract.routes.personal,
+        siteContract.routes.works,
+        siteContract.routes.diary,
+      ].map((route) => ({
         ...fileEvidence(route.artifactPath),
         canonicalUrl: route.url,
-        externalLinks:
-          route === siteContract.routes.personal
-            ? [route.hero.sourceUrl, ...route.socials.map(({ href }) => href)]
-            : [],
+        externalLinks: getExpectedExternalLinks(route),
         path: route.path,
       })),
       source: { path: "config/site-contract.json", sha256: contractSha256, version: siteContract.version },

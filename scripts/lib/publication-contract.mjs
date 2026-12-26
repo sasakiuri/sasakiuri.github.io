@@ -5,10 +5,14 @@ import path from "node:path";
 import { parseHtmlDocument, tokenize } from "./html-contract.mjs";
 import { findNavigatorCapabilityReferences } from "./javascript-contract.mjs";
 import { createPrecacheManifest } from "./service-worker-manifest.mjs";
-import { publicPathToArtifactPath, siteContract, sortOrdinal } from "./site-contract.mjs";
+import {
+  publicPathToArtifactPath,
+  contractedRoutes,
+  getExpectedExternalLinks,
+  siteContract,
+  sortOrdinal,
+} from "./site-contract.mjs";
 import { readUtf8 } from "./static-export.mjs";
-
-const contractedRoutes = [siteContract.routes.root, siteContract.routes.personal, siteContract.routes.diary];
 
 export async function verifyPublicationContract({ availablePaths, fileShaByPath, initialEdges = [], outputDirectory }) {
   const edges = [...initialEdges];
@@ -25,7 +29,7 @@ export async function verifyPublicationContract({ availablePaths, fileShaByPath,
     routeEvidence.push({
       artifactPath: route.artifactPath,
       canonicalUrl: route.url,
-      externalLinks: expectedExternalLinks(route),
+      externalLinks: getExpectedExternalLinks(route),
       path: route.path,
       sha256: fileShaByPath.get(route.artifactPath),
     });
@@ -92,7 +96,7 @@ async function verifyRouteDocument({ availablePaths, document, documents, edges,
     edges.push({ kind: "document-link", owner: route.artifactPath, target: targetPath });
   }
 
-  assertDeepEqual(actualExternalLinks, expectedExternalLinks(route), `${route.path} external link order`);
+  assertDeepEqual(actualExternalLinks, getExpectedExternalLinks(route), `${route.path} external link order`);
   if (route === siteContract.routes.personal) {
     for (const social of route.socials) {
       const anchor = document.anchors.find(({ attributes }) => attributes.href === social.href);
@@ -416,13 +420,6 @@ function extractJsonConstant(source, name) {
   } catch {
     throw new TypeError(`Service Worker ${name} is not a JSON literal.`);
   }
-}
-
-function expectedExternalLinks(route) {
-  if (route === siteContract.routes.personal) {
-    return [route.hero.sourceUrl, ...route.socials.map(({ href }) => href)];
-  }
-  return [];
 }
 
 function assertAvailable(artifactPath, availablePaths, label) {

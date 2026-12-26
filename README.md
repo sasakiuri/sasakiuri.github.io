@@ -10,6 +10,7 @@ This is the source of `slithy.net`. It generates static files with Next.js and d
 - `/`: the restored SLITHY.NET home page, based on
   [SLITHY.NET as of October 6, 2016](https://web.archive.org/web/20161006024016/http://slithy.net/)
 - `/sasakiuri/`: the home page of 梶ヶ谷宜之
+- `/sasakiuri/works/`: Lath and the packages in the oss repository
 - `/sasakuri/diary/`: a diary that archives public posts on X
 
 Every page is styled to look as if NCSA X Mosaic 2.7 rendered it. See the display specification in
@@ -30,8 +31,8 @@ pnpm install
 pnpm dev
 ```
 
-You can view each page at `http://localhost:3000/`, `http://localhost:3000/sasakiuri/`, and
-`http://localhost:3000/sasakuri/diary/`.
+You can view each page at `http://localhost:3000/`, `http://localhost:3000/sasakiuri/`,
+`http://localhost:3000/sasakiuri/works/`, and `http://localhost:3000/sasakuri/diary/`.
 
 Settings for VS Code and GitHub Codespaces are in `.devcontainer/devcontainer.json`. They configure Node.js, extensions,
 ports, and the initial dependency installation.

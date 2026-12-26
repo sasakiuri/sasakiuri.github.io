@@ -26,6 +26,9 @@ src/app/(personal)/sasakiuri/layout.tsx
             ├─ siteConfig
             └─ ExternalLink
 
+src/app/(works)/sasakiuri/works/page.tsx
+  └─ Lath and the packages in src/content/works.json
+
 src/app/(diary)/sasakuri/diary/page.tsx
   └─ DiaryPage
        └─ DiaryExplorer ── latest 50 posts → full search
@@ -46,10 +49,10 @@ scripts/update-diary.mjs ── FxEmbed → src/content/diary.json
 ```
 
 Separate root layouts set the document language and metadata for the English restored SLITHY.NET home page and for the
-Japanese personal page and diary. All three layouts load the same `src/app/globals.css`. The HTML and favicon of the
-restored SLITHY.NET home page were rebuilt from Wayback Machine captures and are kept in this repository. Its original
-stylesheet is not kept, because Mosaic ignores author styles. Pages do not connect to the Wayback Machine when they are
-displayed.
+Japanese personal page, project catalogue, and diary. All four layouts load the same `src/app/globals.css`. The HTML and
+favicon of the restored SLITHY.NET home page were rebuilt from Wayback Machine captures and are kept in this repository.
+Its original stylesheet is not kept, because Mosaic ignores author styles. Pages do not connect to the Wayback Machine
+when they are displayed.
 
 ## Site contract
 

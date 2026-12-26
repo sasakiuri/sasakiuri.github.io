@@ -128,6 +128,13 @@ const siteContractObjectSchema = z.strictObject({
       diary: diaryRouteSchema,
       personal: siteConfigSchema,
       root: rootRouteSchema,
+      works: rootRouteSchema
+        .unwrap()
+        .extend({
+          language: z.literal("ja"),
+          path: z.literal("/sasakiuri/works/"),
+        })
+        .readonly(),
     })
     .readonly(),
   version: z.literal(1),
@@ -147,8 +154,9 @@ export const siteConfig: SiteConfig = siteContract.routes.personal;
 
 function validateRelationships(contract: SiteContractCandidate, context: z.RefinementCtx) {
   const { manifest, serviceWorker } = contract.pwa;
-  const { diary, personal, root } = contract.routes;
+  const { diary, personal, root, works } = contract.routes;
 
+  validateRoute(contract.origin, works, ["routes", "works"], context);
   validateRoute(contract.origin, root, ["routes", "root"], context);
   validateRoute(contract.origin, personal, ["routes", "personal"], context);
   validateRoute(contract.origin, diary, ["routes", "diary"], context);

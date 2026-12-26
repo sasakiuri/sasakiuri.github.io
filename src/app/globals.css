@@ -219,6 +219,10 @@ select[size] {
   background-color: #bfbfbf;
 }
 
+dl > div + div {
+  margin-top: 17px;
+}
+
 #diary-query {
   box-sizing: border-box;
   max-width: 100%;

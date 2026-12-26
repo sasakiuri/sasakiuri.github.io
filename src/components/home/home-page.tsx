@@ -1,5 +1,5 @@
 import { ExternalLink } from "@/components/external-link/external-link";
-import { siteConfig } from "@/config/site";
+import { siteConfig, siteContract } from "@/config/site";
 
 export function HomePage() {
   const { hero, pageHeading, socials } = siteConfig;
@@ -45,6 +45,9 @@ export function HomePage() {
 
       <section aria-labelledby="works-heading">
         <h2 id="works-heading">作ったもの</h2>
+        <p>
+          <a href={siteContract.routes.works.path}>作品一覧</a>
+        </p>
         {workProfiles.map((profile) => (
           <p key={profile.href}>
             <ExternalLink href={profile.href}>{profile.label}</ExternalLink>

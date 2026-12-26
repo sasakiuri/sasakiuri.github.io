@@ -1,4 +1,5 @@
 import rawSiteContract from "../../config/site-contract.json" with { type: "json" };
+import groups from "../../src/content/works.json" with { type: "json" };
 
 const safeSegment = String.raw`(?!\.{1,2}(?:/|$))[A-Za-z\d._~-]+`;
 const artifactPathPattern = new RegExp(`^(?:${safeSegment}/)*${safeSegment}$`, "u");
@@ -6,6 +7,29 @@ const directoryPathPattern = new RegExp(`^/(?:${safeSegment}/)*$`, "u");
 const publicPathPattern = new RegExp(`^/(?:${safeSegment}/)*${safeSegment}$`, "u");
 
 export const siteContract = validateSiteContract(rawSiteContract);
+
+export const contractedRoutes = [
+  siteContract.routes.root,
+  siteContract.routes.personal,
+  siteContract.routes.works,
+  siteContract.routes.diary,
+];
+
+export function getExpectedExternalLinks(route) {
+  if (route === siteContract.routes.personal) {
+    return [route.hero.sourceUrl, ...route.socials.map(({ href }) => href)];
+  }
+  if (route === siteContract.routes.works) {
+    return [
+      "https://github.com/sasakiuri/lath",
+      "https://github.com/sasakiuri/oss",
+      ...groups.flatMap(({ packages }) =>
+        packages.map(({ name }) => `https://github.com/sasakiuri/oss/tree/1.x/packages/${name}`),
+      ),
+    ];
+  }
+  return [];
+}
 
 export function validateSiteContract(value) {
   assertRecord(value, "site contract");
@@ -20,8 +44,9 @@ export function validateSiteContract(value) {
   assertEqual(value.discovery.sitemapArtifactPath, "sitemap.xml", "sitemap artifact path");
 
   assertRecord(value.routes, "route contract");
-  assertExactKeys(value.routes, ["diary", "personal", "root"], "route contract");
-  validateRootRoute(value.routes.root, value.origin);
+  assertExactKeys(value.routes, ["diary", "personal", "root", "works"], "route contract");
+  validateSimpleRoute(value.routes.root, value.origin, "root", "/", "en");
+  validateSimpleRoute(value.routes.works, value.origin, "works", "/sasakiuri/works/", "ja");
   validatePersonalRoute(value.routes.personal, value.origin);
   validateDiaryRoute(value.routes.diary, value.origin);
 
@@ -40,6 +65,7 @@ export function getPrecachePublicPaths(contract = siteContract) {
   return sortOrdinal(
     unique([
       personal.path,
+      contract.routes.works.path,
       personal.appleTouchIcon.src,
       personal.favicon.src,
       personal.hero.image.src,
@@ -60,17 +86,17 @@ export function sortOrdinal(values) {
   return [...values].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
 }
 
-function validateRootRoute(route, origin) {
-  assertRecord(route, "root route");
+function validateSimpleRoute(route, origin, name, path, language) {
+  assertRecord(route, `${name} route`);
   assertExactKeys(
     route,
     ["artifactPath", "description", "language", "path", "socialMetadata", "title", "url"],
-    "root route",
+    `${name} route`,
   );
-  validateCommonRoute(route, origin, "root route");
-  assertEqual(route.language, "en", "root language");
-  assertEqual(route.path, "/", "root path");
-  assertEqual(route.socialMetadata, false, "root social metadata flag");
+  validateCommonRoute(route, origin, `${name} route`);
+  assertEqual(route.language, language, `${name} language`);
+  assertEqual(route.path, path, `${name} path`);
+  assertEqual(route.socialMetadata, false, `${name} social metadata flag`);
 }
 
 function validatePersonalRoute(route, origin) {

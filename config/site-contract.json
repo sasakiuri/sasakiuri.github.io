@@ -107,6 +107,15 @@
       "path": "/",
       "socialMetadata": false,
       "title": "SLITHY.NET"
+    },
+    "works": {
+      "artifactPath": "sasakiuri/works/index.html",
+      "description": "数学の証明を書くための言語 Lath と、Saika や Nilay の各パッケージを紹介します。",
+      "language": "ja",
+      "path": "/sasakiuri/works/",
+      "socialMetadata": false,
+      "title": "作ったもの | 梶ヶ谷 宜之",
+      "url": "https://slithy.net/sasakiuri/works/"
     }
   },
   "version": 1

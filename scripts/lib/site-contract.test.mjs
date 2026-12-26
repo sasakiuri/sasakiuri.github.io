@@ -23,6 +23,7 @@ describe("site publication contract", () => {
     expect(paths).toEqual(sortOrdinal(paths));
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths).toContain("/sasakiuri/");
+    expect(paths).toContain("/sasakiuri/works/");
     expect(paths).toContain("/sasakiuri/manifest.webmanifest");
     expect(paths).toContain(siteContract.routes.personal.socialImage.src);
   });

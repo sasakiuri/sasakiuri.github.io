@@ -76,11 +76,12 @@
     "routes": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["diary", "personal", "root"],
+      "required": ["diary", "personal", "root", "works"],
       "properties": {
         "diary": { "$ref": "#/$defs/diaryRoute" },
         "personal": { "$ref": "#/$defs/personalRoute" },
-        "root": { "$ref": "#/$defs/rootRoute" }
+        "root": { "$ref": "#/$defs/rootRoute" },
+        "works": { "$ref": "#/$defs/worksRoute" }
       }
     },
     "version": { "const": 1 }
@@ -216,6 +217,20 @@
         "description": { "$ref": "#/$defs/nonEmptyText" },
         "language": { "const": "en" },
         "path": { "const": "/" },
+        "socialMetadata": { "const": false },
+        "title": { "$ref": "#/$defs/nonEmptyText" },
+        "url": { "$ref": "#/$defs/httpsUrl" }
+      }
+    },
+    "worksRoute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifactPath", "description", "language", "path", "socialMetadata", "title", "url"],
+      "properties": {
+        "artifactPath": { "const": "sasakiuri/works/index.html" },
+        "description": { "$ref": "#/$defs/nonEmptyText" },
+        "language": { "const": "ja" },
+        "path": { "const": "/sasakiuri/works/" },
         "socialMetadata": { "const": false },
         "title": { "$ref": "#/$defs/nonEmptyText" },
         "url": { "$ref": "#/$defs/httpsUrl" }
