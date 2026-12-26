@@ -1,11 +1,10 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
-import { siteContract, sortOrdinal } from "./site-contract.mjs";
+import { contractedRoutes, getExpectedExternalLinks, siteContract, sortOrdinal } from "./site-contract.mjs";
 
 const treeFormat = Buffer.from("slithy-static-tree-v3\0", "utf8");
 const sealFormat = Buffer.from("slithy-static-seal-v3\0", "utf8");
-const contractedRoutes = [siteContract.routes.root, siteContract.routes.personal, siteContract.routes.diary];
 
 export function createArtifactManifest({ contract, files, totals }) {
   const orderedFiles = [...files].sort((left, right) => compareText(left.path, right.path));
@@ -240,13 +239,6 @@ function validateContractEvidence(contract, files) {
   ) {
     throw new TypeError("Artifact contract source evidence is invalid.");
   }
-}
-
-function getExpectedExternalLinks(route) {
-  if (route === siteContract.routes.personal) {
-    return [route.hero.sourceUrl, ...route.socials.map(({ href }) => href)];
-  }
-  return [];
 }
 
 function validateAssetGraph(graph, fileByPath) {

@@ -132,6 +132,8 @@ test("keeps the original home page available offline", async ({ browserName, con
     expect(staticAssetResponses.every(({ fromServiceWorker, status }) => fromServiceWorker && status === 200)).toBe(
       true,
     );
+    await page.getByRole("link", { name: "作品一覧" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "作ったもの" })).toBeVisible();
     expect(pageErrors).toEqual([]);
   } finally {
     await context.setOffline(false);

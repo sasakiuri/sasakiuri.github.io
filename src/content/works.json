@@ -1,0 +1,85 @@
+[
+  {
+    "id": "saika",
+    "title": "Saika（射撃競技）",
+    "packages": [
+      {
+        "name": "saika-lane",
+        "description": "電子標的から着弾位置を読み取り、射手の画面に得点とともに表示します。練習や試合の記録も保存できます。"
+      },
+      {
+        "name": "saika-director",
+        "description": "大会の進行を管理するアプリです。選手を射座に割り当て、複数の射座のタイマーを一括で操作できます。"
+      },
+      {
+        "name": "saika-vista",
+        "description": "観客向けに標的や得点、順位を表示します。会場にある複数のモニターを、1台のパソコンから管理できます。"
+      },
+      { "name": "saika-docs", "description": "Saika の日本語マニュアルです。各アプリの使い方をブラウザーで読めます。" },
+      {
+        "name": "saika-rules",
+        "description": "標的の種類や採点方法、順位の決め方などを競技規則の版ごとにまとめ、Lane と Director で共有します。"
+      },
+      {
+        "name": "saika-protocol",
+        "description": "Lane、Director、Vista がやり取りするメッセージの形式や、MQTT のトピック名を定めています。"
+      },
+      {
+        "name": "saika-ipc",
+        "description": "Electron アプリの画面とメインプロセスの間で、どんなデータを渡し、エラーをどう返すかを統一します。"
+      },
+      {
+        "name": "saika-updater",
+        "description": "Saika の各アプリで、更新の確認やダウンロードの進み具合を同じ仕組みで管理します。"
+      }
+    ]
+  },
+  {
+    "id": "nilay",
+    "title": "Nilay（ウェブサイトとニュース）",
+    "packages": [
+      {
+        "name": "nilay-about",
+        "description": "射撃・狩猟・鳥獣被害対策に関する Nilay のサービスを紹介するサイトです。お知らせや問い合わせ窓口、Labs のツールも掲載しています。"
+      },
+      {
+        "name": "nilay-knowledge",
+        "description": "射撃や狩猟について調べたい人のために、関連情報をまとめたサイトです。"
+      },
+      {
+        "name": "nilay-news",
+        "description": "日本語のニュースを集めて整理する編集用のツールです。重複を確認し、紹介する記事を選んで Buffer から配信できます。"
+      }
+    ]
+  },
+  {
+    "id": "tools",
+    "title": "開発ツールと共通設定",
+    "packages": [
+      {
+        "name": "repo-tooling",
+        "description": "別のリポジトリからも oss と同じ開発ツールを使えるようにします。依存関係の導入やライセンスの確認などをまとめて実行できます。"
+      },
+      {
+        "name": "lighthouse-config",
+        "description": "Saika Docs と Nilay Knowledge で使う Lighthouse の共通設定です。モバイルとデスクトップで表示速度やアクセシビリティを評価する基準を定めています。"
+      },
+      {
+        "name": "eslint-config",
+        "description": "JavaScript や TypeScript のコードから、誤りにつながる書き方を見つけるための ESLint の設定です。"
+      },
+      {
+        "name": "prettier-config",
+        "description": "Prettier でコードを整形するときに、字下げや改行などの書式をプロジェクト間でそろえます。"
+      },
+      {
+        "name": "stylelint-config",
+        "description": "CSS の記述を Stylelint で検査し、書き間違いや表記のばらつきを見つけます。"
+      },
+      {
+        "name": "typescript-config",
+        "description": "TypeScript の型チェックやコンパイルに使う設定をまとめ、各プロジェクトから読み込めるようにしています。"
+      }
+    ]
+  }
+]

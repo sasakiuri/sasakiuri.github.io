@@ -20,6 +20,9 @@ ignorePaths:
   - test-results/**
   - tests/e2e/__snapshots__/**
 words:
+  - Nilay
+  - Saika
+  - MQTT
   - amannn
   - Acorn
   - ARAIGUMA
