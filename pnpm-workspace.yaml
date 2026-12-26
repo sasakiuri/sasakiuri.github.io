@@ -44,6 +44,9 @@ overrides:
   "typed-rest-client>qs": "6.16.0"
   "serve>compression": "1.8.2"
   # Replace vulnerable versions of development-only transitive dependencies with their first fixed versions.
+  # GHSA-gvwc-5hr5-44p8 and GHSA-mc5p-3gj7-h877.
+  "probe-image-size@<7.5.0": "7.5.0"
+  "es-toolkit@>=1.26.0 <1.53.1": "1.53.1"
   # Vite: GHSA-p4f5-76q4-ffq7. Also covers the version reused by automatically installed peers.
   "vite@<8.2.6": "8.2.6"
   # node-tar via license-checker-rseidelsohn (npm packages and node-gyp): 22 advisories, most fixed only in 8.x.
