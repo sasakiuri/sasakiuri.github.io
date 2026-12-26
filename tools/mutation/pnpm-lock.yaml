@@ -8,6 +8,8 @@ overrides:
   puppeteer-core@25>chromium-bidi: '-'
   typed-rest-client>qs: 6.16.0
   serve>compression: 1.8.2
+  probe-image-size@<7.5.0: 7.5.0
+  es-toolkit@>=1.26.0 <1.53.1: 1.53.1
   vite@<8.2.6: 8.2.6
   tar@<8.0.2: 8.1.9
   cross-spawn@>=7.0.0 <7.1.1: 7.1.1
