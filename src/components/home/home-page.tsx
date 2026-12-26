@@ -45,14 +45,16 @@ export function HomePage() {
 
       <section aria-labelledby="works-heading">
         <h2 id="works-heading">作ったもの</h2>
-        <p>
-          <a href={siteContract.routes.works.path}>作品一覧</a>
-        </p>
-        {workProfiles.map((profile) => (
-          <p key={profile.href}>
-            <ExternalLink href={profile.href}>{profile.label}</ExternalLink>
-          </p>
-        ))}
+        <ul>
+          <li>
+            <a href={siteContract.routes.works.path}>作品一覧</a>
+          </li>
+          {workProfiles.map((profile) => (
+            <li key={profile.href}>
+              <ExternalLink href={profile.href}>{profile.label}</ExternalLink>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <hr />

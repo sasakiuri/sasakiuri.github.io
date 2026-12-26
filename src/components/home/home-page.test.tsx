@@ -39,6 +39,7 @@ describe("HomePage", () => {
     expect(within(writing).queryByRole("article")).not.toBeInTheDocument();
 
     const works = screen.getByRole("region", { name: "作ったもの" });
+    expect(within(works).getAllByRole("listitem")).toHaveLength(2);
     expect(within(works).getByRole("link", { name: "作品一覧" })).toHaveAttribute("href", "/sasakiuri/works/");
     expect(within(works).getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/sasakiuri");
 
